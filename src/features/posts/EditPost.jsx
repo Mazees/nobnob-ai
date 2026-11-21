@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspace } from "@/components/WorkspaceQueryProvider";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -6,8 +7,8 @@ import { Button } from "@/components/Controls";
 import { PostForm } from "./PostForm";
 import { PostHeader, LoadingPost, QueryError } from "./PostsUi";
 import { postsRequest } from "./postsApi";
-import { queryKeys } from "./queryKeys";
 export function EditPost() {
+  const { queryKeys } = useWorkspace();
   const { id } = useParams();
   const router = useRouter();
   const [dirty, setDirty] = useState(false);

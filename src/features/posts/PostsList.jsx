@@ -1,10 +1,10 @@
 "use client";
+import { useWorkspace } from "@/components/WorkspaceQueryProvider";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/Controls";
 import { postsRequest } from "./postsApi";
-import { queryKeys } from "./queryKeys";
 import { formatDuration } from "./postSchema";
 import { PostForm } from "./PostForm";
 import {
@@ -19,6 +19,7 @@ import {
 } from "./PostsUi";
 
 export function PostsList() {
+  const { queryKeys } = useWorkspace();
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("all");

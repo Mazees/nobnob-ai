@@ -1,36 +1,37 @@
-﻿import { NextResponse } from 'next/server'
-import { createClient } from '@/utils/supabase/server'
+import { NextResponse } from "next/server";
+import { createClient } from "@/utils/supabase/server";
+import { createAuthService } from "@/lib/auth/authService";
 
 export async function GET(request) {
   const redirect = (path) => {
-    const response = NextResponse.redirect(new URL(path, request.url), 303)
-    response.headers.set('Cache-Control', 'private, no-store')
-    return response
-  }
-
-  let supabase
-  let destination = '/login?error=oauth'
+    const destination = new URL(path, request.url);
+    const host = request.headers.get("host");
+    if (host) destination.host = host;
+    const response = NextResponse.redirect(destination, 303);
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  };
+  let supabase;
   try {
-    supabase = await createClient()
-    const code = request.nextUrl.searchParams.get('code')
-    if (!code || request.nextUrl.searchParams.has('error')) throw new Error('OAuth callback failed')
-
-    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
-    if (exchangeError) throw exchangeError
-
-    destination = '/login?error=unavailable'
-    const { data: claimed, error: claimError } = await supabase.rpc('claim_whitelist_membership')
-    if (claimError) throw claimError
-    if (claimed === false) {
-      destination = '/login?error=denied'
-      throw new Error('Access denied')
-    }
-    if (claimed !== true) throw new Error('Invalid membership claim result')
-    return redirect('/dashboard')
+    const code = request.nextUrl.searchParams.get("code");
+    if (!code || request.nextUrl.searchParams.has("error"))
+      return redirect("/login?error=oauth");
+    supabase = await createClient();
+    const flowId = request.nextUrl.searchParams.get("sb_flow_id");
+    const { error } = await supabase.auth.exchangeCodeForSession(
+      code,
+      flowId ? { flowId } : undefined,
+    );
+    if (error) return redirect("/login?error=oauth");
   } catch {
-    if (supabase) {
-      try { await supabase.auth.signOut({ scope: 'local' }) } catch {}
-    }
-    return redirect(destination)
+    return redirect("/login?error=oauth");
+  }
+  try {
+    const context = await createAuthService(supabase).getContext({
+      onboarding: false,
+    });
+    return redirect(context.onboardingCompleted ? "/dashboard" : "/onboarding");
+  } catch {
+    return redirect("/login?error=profile");
   }
 }

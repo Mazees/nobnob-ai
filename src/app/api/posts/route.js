@@ -1,11 +1,13 @@
-import { requireMember } from "@/lib/auth/requireMember";
+import { connection } from "next/server";
+import { requireUser } from "@/lib/auth/requireUser";
 import { success, failure, readJson, verifyOrigin } from "@/lib/api/errors";
 import { createPostsService } from "@/features/posts/postsService";
 
 export async function GET(request) {
+  await connection();
   try {
-    const { supabase } = await requireMember();
-    const result = await createPostsService(supabase).list(
+    const { supabase, user } = await requireUser();
+    const result = await createPostsService(supabase, user.id).list(
       Object.fromEntries(new URL(request.url).searchParams),
     );
     return success(result.data, result.meta);
@@ -16,9 +18,11 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     verifyOrigin(request);
-    const { supabase } = await requireMember();
+    const { supabase, user } = await requireUser();
     return success(
-      await createPostsService(supabase).create(await readJson(request)),
+      await createPostsService(supabase, user.id).create(
+        await readJson(request),
+      ),
       {},
       201,
     );

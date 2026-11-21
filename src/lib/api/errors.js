@@ -26,19 +26,19 @@ export function failure(error) {
     problem = new ApiError(
       422,
       "VALIDATION_ERROR",
-      "Periksa kembali isian Post.",
+      "Periksa kembali isian.",
       fields,
     );
   }
   if (!(problem instanceof ApiError)) {
-    console.error("Posts request failed", {
+    console.error("API request failed", {
       name: error?.name,
       code: error?.code,
     });
     problem = new ApiError(
       503,
       "SERVICE_UNAVAILABLE",
-      "Layanan Posts belum tersedia. Silakan coba lagi.",
+      "Layanan belum tersedia. Silakan coba lagi.",
     );
   }
   return Response.json(

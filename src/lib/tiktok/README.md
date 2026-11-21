@@ -1,6 +1,6 @@
 # Pengambilan detail postingan TikTok
 
-Endpoint: POST /api/tiktok/import. Memerlukan sesi Supabase dan whitelist aktif. Tidak menyimpan hasil ke database.
+Endpoint: POST /api/tiktok/import. Memerlukan sesi Supabase terverifikasi dan onboarding usaha selesai. Tidak menyimpan hasil ke database.
 
 Body JSON:
 

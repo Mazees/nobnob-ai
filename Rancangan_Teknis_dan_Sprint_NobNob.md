@@ -1,6 +1,6 @@
 # Rancangan Teknis dan Pembagian Sprint NobNob
 
-Tanggal rancangan awal: 10 November 2026. Revisi arsitektur publik: **20 November 2026**.
+Tanggal rancangan awal: 10 November 2026. Revisi arsitektur publik: **20 November 2026**. Catatan implementasi auth: **21 November 2026**.
 
 **Status:** rancangan target implementasi berikutnya. Revisi dokumen yang sama ini tidak berarti kode, SQL, Supabase, SRS atau mockup sudah mengikuti arsitektur baru. Keputusan satu pengguna satu usaha menggantikan akses internal satu usaha sebelumnya.
 
@@ -22,10 +22,10 @@ PIC halaman menangani UI, Route Handler, validasi, dan integrasi. **Mada tetap p
 
 | Bagian | Kondisi saat revisi | Target |
 | --- | --- | --- |
-| Google Auth | Callback/guard masih memakai whitelist dan RPC klaim | Daftar publik, profil UUID Auth, onboarding |
-| Skema SQL | Satu usaha, config/Accounts singleton global | Lima tabel dengan pemilik dan RLS baru |
-| Posts | CRUD/status sudah ada dalam model lama | Pertahankan perilaku, tambahkan isolasi pemilik |
-| Publik | Login, Terms/Privacy ada; root redirect ke dashboard | Website produk publik, daftar, legal dan akses aplikasi |
+| Google Auth | Callback/guard publik, profil UUID Auth, dan onboarding sudah diimplementasikan | Verifikasi login Google nyata pada konfigurasi pengguna |
+| Skema SQL | Migrasi publik tersedia; Mada mengonfirmasi sudah menerapkannya dan mematikan hook whitelist | Tetap verifikasi dua pemilik pada lingkungan yang dipakai |
+| Posts | CRUD/status sudah memakai filter pemilik dan cache identitas | Integrasi resolver resmi berikutnya |
+| Publik | Website produk, login/daftar, onboarding, Terms/Privacy sudah ada | Lengkapi kontak legal sebelum pengajuan |
 | TikTok | Endpoint sementara mengambil detail per tautan | OAuth/Display API setelah validasi sandbox dan persetujuan |
 | AI/prediksi | Belum aktif | Sesuai kontrak tim AI dan konfigurasi pemilik |
 
@@ -219,7 +219,7 @@ Sumber: [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-le
 3. `POST /api/auth/login` memulai OAuth Supabase dengan origin/callback valid. `GET /auth/callback` menukar PKCE dan memverifikasi sesi Google.
 4. Callback memastikan baris users untuk UUID sesi tersedia melalui insert/upsert bersesi yang idempoten dan RLS sendiri. Email berasal dari identitas terverifikasi, bukan body. Pengguna Auth lama tanpa profil aplikasi juga melalui langkah ini.
 5. Config belum ada → `/onboarding`; config sudah ada → `/dashboard`. Kegagalan profil dapat dicoba lagi, bukan menghapus akun Auth sebagai fallback.
-6. Onboarding meminta nama wajib setelah trim dan deskripsi opsional. `POST /api/onboarding` membuat config satu kali. Request berulang/paralel tidak membuat usaha kedua atau menimpa config; kembalikan baris yang ada. Edit selanjutnya lewat Settings.
+6. Onboarding meminta nama wajib setelah trim (maksimal 160 karakter) dan deskripsi opsional (maksimal 5000 karakter). `POST /api/onboarding` membuat config satu kali. Request berulang/paralel tidak membuat usaha kedua atau menimpa config; kembalikan baris yang ada. Edit selanjutnya lewat Settings.
 7. Logout mengakhiri sesi dan membersihkan cache UI pemilik.
 
 ```mermaid
@@ -292,7 +292,7 @@ Berhasil: `{ data, meta }`. Gagal: `{ error: { code, message, fields? }, request
 
 Tidak ada endpoint Settings whitelist atau role. Tidak perlu workspaceId pada path karena satu pengguna satu usaha. Semua ID objek tetap diperiksa kepemilikannya.
 
-**Endpoint sementara yang sudah ada:** `POST /api/tiktok/import` menerima `{ username, urls }`, maksimal 3 URL penuh video/foto, body 8 KB, timeout 10 detik per postingan dan maxDuration 60 detik. Mengambil detail publik tanpa menyimpan statistik atau menemukan daftar akun; tidak membuktikan kepemilikan. Guard masih whitelist dan harus diganti saat fondasi publik diimplementasikan. Tautan pendek belum didukung dan akses dari Vercel belum dibuktikan. Endpoint ini bukan resolver resmi untuk verifikasi akun.
+**Endpoint sementara yang sudah ada:** `POST /api/tiktok/import` menerima `{ username, urls }`, maksimal 3 URL penuh video/foto, body 8 KB, timeout 10 detik per postingan dan maxDuration 60 detik. Mengambil detail publik tanpa menyimpan statistik atau menemukan daftar akun; tidak membuktikan kepemilikan. Guard sudah memakai sesi pengguna dan mensyaratkan onboarding selesai. Tautan pendek belum didukung dan akses dari Vercel belum dibuktikan. Endpoint ini bukan resolver resmi untuk verifikasi akun.
 
 ### 5.3 Posts, Calendar dan penautan
 
@@ -345,7 +345,7 @@ Kondisi yang disampaikan Mada: akun Supabase Auth sudah terisi dan satu Post per
 4. Siapkan SQL bootstrap baru untuk lima tabel target, RLS, indeks, grant dan fungsi rahasia terbatasi bila diperlukan. Tidak ada seed admin/config global. Akun Auth lama mendapat profil idempoten saat login berikutnya lalu onboarding.
 5. Uji dua identitas sebelum penerapan bersama. Mada mencatat versi SQL, urutan konfigurasi dan prosedur pemulihan hasil setup.
 
-`sql/20261110000100_nobnob_initial_schema.sql` dan `sql/posts_member_mutations.sql` tetap skema lama. **Jangan menjalankannya sebagai skema target publik.** Migrasi baru tersedia di [20261120000100_nobnob_public_access_migration.sql](sql/20261120000100_nobnob_public_access_migration.sql); petunjuk ada di [sql/README.md](sql/README.md). File ini mengubah tabel legacy setelah mengosongkan data aplikasi yang disepakati, bukan bootstrap database kosong. Preflight menolak lebih dari satu Post, koneksi TikTok/chat yang sudah ada, atau reference secret AI pada config. Migration lama tidak ditimpa. SQL baru diuji di PostgreSQL lokal, belum diterapkan pada Supabase. Hook dinonaktifkan manual dan auth publik/onboarding tetap tugas implementasi terpisah.
+`sql/20261110000100_nobnob_initial_schema.sql` dan `sql/posts_member_mutations.sql` tetap skema lama. **Jangan menjalankannya sebagai skema target publik.** Migrasi baru tersedia di [20261120000100_nobnob_public_access_migration.sql](sql/20261120000100_nobnob_public_access_migration.sql); petunjuk ada di [sql/README.md](sql/README.md). File ini mengubah tabel legacy setelah mengosongkan data aplikasi yang disepakati, bukan bootstrap database kosong. Preflight menolak lebih dari satu Post, koneksi TikTok/chat yang sudah ada, atau reference secret AI pada config. Migration lama tidak ditimpa. SQL diuji di PostgreSQL lokal; Mada mengonfirmasi migrasi dan penonaktifan hook sudah dilakukan. Kode auth publik/onboarding kini tersedia; verifikasi Google nyata tetap dilakukan pada konfigurasi pengguna. Asisten tidak menjalankan SQL atau mengubah Supabase.
 
 ## 7. Dua sprint dan keluaran tugas
 
@@ -454,7 +454,15 @@ Hal yang masih divalidasi sebelum implementasi fitur terkait/produksi:
 1. Kontrak histori/output model, kelengkapan video dan perlakuan data kurang. Snapshot harian membutuhkan keputusan penyimpanan baru terlebih dahulu.
 2. Produk/scope/field TikTok, foto/metrik, serta persetujuan produksi. Publik tidak berarti pasti lolos review.
 3. Hosting/kuota gratis pengguna umum, kebijakan provider AI, serta deadline nyata tim.
-4. Kontak pengelola serta Terms/Privacy sesuai auth publik dan integrasi yang benar-benar aktif. Halaman legal saat ini masih mencerminkan whitelist; diperbarui bersama implementasi publik, bukan mengklaim sekarang sudah berubah.
+4. Kontak pengelola serta Terms/Privacy sesuai auth publik dan integrasi yang benar-benar aktif. Halaman legal sudah diselaraskan dengan pendaftaran publik dan kepemilikan pribadi; placeholder kontak tetap harus diisi sebelum pengajuan.
 5. SRS/mockup lama perlu revisi terpisah. Dokumen teknis ini menjadi acuan perubahan arsitektur; SRS/mockup tidak otomatis diperbarui oleh edit ini.
 
 Sumber: [TikTok App Review Guidelines](https://developers.tiktok.com/docs/en/app-review-guidelines). Website publik berfungsi, legal aktif, serta demo integrasi sandbox tetap disiapkan. Pengajuan menjelaskan perilaku produk sebenarnya; layanan internal satu perusahaan tidak memenuhi cakupan yang disampaikan support.
+
+### Verifikasi implementasi auth publik
+
+Helper auth memverifikasi claims, memperbaiki profil yang belum ada secara idempoten, dan memeriksa config pemilik. Callback meneruskan sb_flow_id ke SDK Supabase bila tersedia. Pengambilan sesi render menunggu request (connection), tanpa cache identitas lintas request. Guard API tetap terpisah dari redirect halaman. Query key menggunakan user.id; pergantian sesi/logout membatalkan query, membersihkan cache, dan memberi tahu tab lain.
+
+Pengujian memakai fixture Auth/PostgREST dan PostgreSQL lokal dengan migrasi publik. OAuth fixture tidak membuktikan konfigurasi provider Google produksi; login Google nyata perlu diverifikasi pengguna. Tidak ada perubahan SQL, konfigurasi Supabase, deployment atau commit pada implementasi auth ini.
+
+Kontrak helper yang dipakai halaman: client membaca user, business dan queryKeys dari useWorkspace(); factory key memakai createQueryKeys(user.id), invalidasi memakai invalidatePosts(client, user.id), dan service server memakai createPostsService(supabase, user.id). Proxy memeriksa status config untuk redirect awal tanpa membuat profil; guard server tetap memverifikasi sesi/pemilik dan menangani pemulihan profil.

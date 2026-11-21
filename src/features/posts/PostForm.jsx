@@ -1,6 +1,7 @@
 "use client";
+import { useWorkspace } from "@/components/WorkspaceQueryProvider";
 import { useEffect, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, TextInput } from "@/components/Controls";
@@ -12,6 +13,7 @@ import {
   toWibInput,
   normalizeHashtags,
 } from "./postSchema";
+import { DurationInput } from "./DurationInput";
 import { postsRequest } from "./postsApi";
 import { invalidatePosts } from "./queryKeys";
 import {
@@ -32,6 +34,7 @@ export function PostForm({
 }) {
   const [post] = useState(() => initialPost);
   const client = useQueryClient();
+  const { user, queryKeys } = useWorkspace();
   const now = useCurrentMinute();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
@@ -99,8 +102,8 @@ export function PostForm({
       });
       allowNavigation();
       reset(values);
-      client.setQueryData(["posts", "detail", result.data.id], result);
-      await invalidatePosts(client);
+      client.setQueryData(queryKeys.post(result.data.id), result);
+      await invalidatePosts(client, user.id);
       onSaved(result.data);
     } catch (error) {
       setSaveError(error);
@@ -182,14 +185,20 @@ export function PostForm({
           {fieldError("content")}
         </div>
         <div className="space-y-1">
-          <TextInput
-            label="Durasi"
-            placeholder="00:00:30"
-            {...fieldProps("duration")}
+          <Controller
+            name="duration"
+            control={control}
+            render={({ field }) => (
+              <DurationInput
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                inputRef={field.ref}
+                disabled={busy}
+                invalid={!!errors.duration}
+              />
+            )}
           />
-          <p className="text-xs text-muted">
-            Opsional. Format HH:MM:SS (jam, menit, detik).
-          </p>
           {fieldError("duration")}
         </div>
         <div className="space-y-1">

@@ -1,20 +1,23 @@
-export const queryKeys = {
-  posts: ["posts"],
-  postList: (params) => ["posts", "list", params],
-  post: (id) => ["posts", "detail", id],
-  calendar: ["calendar"],
-  dashboard: ["dashboard"],
-  accounts: ["accounts"],
-  analytics: ["analytics"],
-};
-export async function invalidatePosts(client) {
+export function createQueryKeys(userId) {
+  return {
+    posts: [userId, "posts"],
+    postList: (params) => [userId, "posts", "list", params],
+    post: (id) => [userId, "posts", "detail", id],
+    calendar: [userId, "calendar"],
+    dashboard: [userId, "dashboard"],
+    accounts: [userId, "accounts"],
+    analytics: [userId, "analytics"],
+  };
+}
+export async function invalidatePosts(client, userId) {
+  const keys = createQueryKeys(userId);
   await Promise.all(
     [
-      queryKeys.posts,
-      queryKeys.calendar,
-      queryKeys.dashboard,
-      queryKeys.accounts,
-      queryKeys.analytics,
+      keys.posts,
+      keys.calendar,
+      keys.dashboard,
+      keys.accounts,
+      keys.analytics,
     ].map((queryKey) => client.invalidateQueries({ queryKey })),
   );
 }

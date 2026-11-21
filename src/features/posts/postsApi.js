@@ -24,6 +24,7 @@ export async function postsRequest(
       result?.error?.message || "Permintaan gagal. Silakan coba lagi.",
     );
     error.status = response.status;
+    error.code = result?.error?.code;
     error.fields = result?.error?.fields;
     throw error;
   }

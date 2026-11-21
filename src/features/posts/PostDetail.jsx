@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspace } from "@/components/WorkspaceQueryProvider";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -8,7 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, TextInput } from "@/components/Controls";
 import { useUnsavedChanges } from "./useUnsavedChanges";
 import { postsRequest } from "./postsApi";
-import { queryKeys, invalidatePosts } from "./queryKeys";
+import { invalidatePosts } from "./queryKeys";
 import { formatDuration, linkVideoSchema } from "./postSchema";
 import {
   Card,
@@ -31,6 +32,7 @@ function LinkVideoForm({
 }) {
   const [error, setError] = useState(null);
   const client = useQueryClient();
+  const { user, queryKeys } = useWorkspace();
   const {
     register,
     handleSubmit,
@@ -52,7 +54,7 @@ function LinkVideoForm({
         body: { ...values, updated_at: post.updated_at },
       });
       client.setQueryData(queryKeys.post(post.id), result);
-      await invalidatePosts(client);
+      await invalidatePosts(client, user.id);
       allowNavigation();
       onSaved();
     } catch (problem) {
@@ -104,6 +106,7 @@ export function PostDetail() {
   const { id } = useParams();
   const router = useRouter();
   const client = useQueryClient();
+  const { user, queryKeys } = useWorkspace();
   const [dialog, setDialog] = useState(null);
   const [linkDirty, setLinkDirty] = useState(false);
   const [linkBusy, setLinkBusy] = useState(false);
@@ -132,7 +135,7 @@ export function PostDetail() {
         setNotice("Jadwal dibatalkan. Post kembali menjadi Draft.");
       }
       setDialog(null);
-      await invalidatePosts(client);
+      await invalidatePosts(client, user.id);
     },
   });
   function openDialog(value) {

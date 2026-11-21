@@ -24,7 +24,7 @@ SQL berjalan dalam satu transaksi dengan lock/statement timeout. Preflight memba
 3. Buka SQL Editor sebagai pemilik migrasi dan jalankan **seluruh file migrasi baru**, dari BEGIN sampai COMMIT. Jangan hanya memilih sebagian statement. Jangan menjalankan ulang skema awal atau posts_member_mutations sesudahnya.
 4. Jika error, periksa penyebabnya. Transaksi harus di-rollback sebelum mencoba kembali; jangan melanjutkan statement sisanya. Setelah COMMIT, data aplikasi yang dikosongkan tidak dipulihkan hanya dengan ROLLBACK.
 5. Verifikasi tabel/kolom/policy dan bahwa akun Auth tetap ada. Profil users dan config memang kosong; tidak ada seed admin. Profil dibuat saat callback publik sudah diimplementasikan, config lewat onboarding.
-6. Ubah callback/guard/proxy dan service ke arsitektur publik serta uji dua akun Google sebelum membuka aplikasi. **Kode sekarang masih memanggil claim_whitelist_membership dan kolom legacy; login belum kompatibel hanya dengan menjalankan SQL ini.**
+6. Ubah callback/guard/proxy dan service ke arsitektur publik serta uji dua akun Google sebelum membuka aplikasi. Kode auth publik/onboarding sudah tersedia setelah refaktor. Pastikan versi aplikasi yang dipakai sudah memuat perubahan tersebut; versi legacy masih tidak kompatibel dengan skema baru.
 
 Tidak ada SQL dalam pekerjaan ini yang otomatis dijalankan ke Supabase.
 

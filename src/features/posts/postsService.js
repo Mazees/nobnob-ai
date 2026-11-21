@@ -40,12 +40,14 @@ function checkDatabase(error) {
 export function literalSearch(value) {
   return value.replace(/[\\%_*]/g, (char) => `\\${char}`);
 }
-export function createPostsService(supabase) {
+export function createPostsService(supabase, userId) {
+  idSchema.parse(userId);
   const table = () => supabase.from("posts");
   async function get(id) {
     idSchema.parse(id);
     const { data, error } = await table()
       .select(POST_COLUMNS)
+      .eq("user_id", userId)
       .eq("id", id)
       .maybeSingle();
     checkDatabase(error);
@@ -61,6 +63,7 @@ export function createPostsService(supabase) {
       );
     const { data, error } = await table()
       .update(changes)
+      .eq("user_id", userId)
       .eq("id", previous.id)
       .eq("updated_at", previous.updated_at)
       .select(POST_COLUMNS)
@@ -78,7 +81,9 @@ export function createPostsService(supabase) {
     get,
     async list(params) {
       const { q, status, page } = listPostsSchema.parse(params);
-      let query = table().select(POST_COLUMNS, { count: "exact" });
+      let query = table()
+        .select(POST_COLUMNS, { count: "exact" })
+        .eq("user_id", userId);
       if (q) query = query.ilike("title", `%${literalSearch(q)}%`);
       if (status !== "all") query = query.eq("status", status);
       const { data, count, error } = await query
@@ -105,7 +110,7 @@ export function createPostsService(supabase) {
         throw new ApiError(422, "VALIDATION_ERROR", error.message);
       }
       const { data, error } = await table()
-        .insert(changes)
+        .insert({ ...changes, user_id: userId })
         .select(POST_COLUMNS)
         .single();
       checkDatabase(error);
@@ -126,6 +131,7 @@ export function createPostsService(supabase) {
       const previous = await get(id);
       const { data, error } = await table()
         .delete()
+        .eq("user_id", userId)
         .eq("id", id)
         .eq("updated_at", previous.updated_at)
         .select("id")

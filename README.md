@@ -47,11 +47,19 @@ Aplikasi web untuk membantu UMKM mengelola konten TikTok, mulai dari menyusun id
 
 Sebelum mulai mengerjakan tugas, pindah ke branch masing-masing (`dev-mada`, `dev-cleo`, atau `dev-novan`) dan ambil perubahan terbaru dengan `git pull origin staging`. Buka PR ke `staging` setelah tugas selesai dan diuji.
 
+## Auth publik dan onboarding
+
+NobNob memakai satu akun Google untuk satu usaha. Website utama ada di /, login/daftar di /login, dan profil usaha awal di /onboarding. Pengguna baru tidak memerlukan whitelist atau seed admin. Pengguna Auth lama yang belum memiliki profil aplikasi dibuatkan profil idempoten saat sesi diperiksa.
+
+Gunakan skema publik dari sql/20261120000100_nobnob_public_access_migration.sql; jangan menjalankan ulang SQL legacy atau posts_member_mutations setelahnya. Mada mengelola penerapan SQL dan konfigurasi Supabase. Pastikan provider Google aktif, pendaftaran diizinkan, Before User Created Hook whitelist dinonaktifkan, serta redirect callback Google/Supabase diizinkan untuk origin lokal atau deployment yang dipakai. Tidak menggunakan service_role.
+
+GET /api/me mengembalikan identitas sendiri dan onboardingCompleted. POST /api/onboarding menerima nama wajib (maksimal 160 karakter) dan deskripsi opsional (maksimal 5000 karakter). Pengulangan tidak membuat atau menimpa usaha. API fitur memerlukan onboarding; tanpa sesi 401 dan belum onboarding 409 ONBOARDING_REQUIRED.
+
 ## CRUD Posts
 
-Halaman `/dashboard/posts` memakai data Supabase dengan sesi pengguna dan whitelist aktif. Sebelum mencoba simpan, Mada perlu mereview lalu menjalankan `sql/posts_member_mutations.sql` setelah schema awal. SQL tambahan ini menyediakan izin dan policy INSERT, UPDATE, DELETE untuk anggota aktif. Jangan menjalankan ulang schema awal pada database yang sudah terisi.
+Halaman /dashboard/posts memakai sesi pengguna dan RLS pemilik. Service menambahkan filter UUID pemilik ke query dan tidak menerima user_id dari body. Cache UI memakai identitas pengguna; logout dan pergantian akun membersihkan data tampilan, termasuk pemberitahuan ke tab lain.
 
-Tahap ini memvalidasi format link video TikTok penuh. Kepemilikan video, statistik TikTok, prediksi baru, dan penyimpanan ide AI Studio menyusul.
+Tahap ini memvalidasi format link TikTok penuh. Kepemilikan video melalui API resmi, Analytics, Calendar, AI Studio dan prediksi baru belum aktif. Jadwal saat ini dikelola melalui Posts; unggah tetap manual.
 
 ## Pemeriksaan sebelum PR
 
@@ -64,4 +72,4 @@ npm run test:browser
 
 `npm run test` menguji validasi, service Posts, dan policy RLS pada PostgreSQL lokal dalam memori (PGlite). `npm run test:browser` menjalankan aplikasi asli pada port 3101 serta fixture Auth/PostgREST lokal pada port 54329. Kedua pengujian tidak mengakses atau mengubah Supabase tim dan tidak memakai konfigurasi rahasia dari `.env.local`. Pastikan kedua port kosong. Browser test menggunakan Google Chrome; jika belum terpasang, pasang Chrome atau sesuaikan `channel` pada `playwright.config.mjs` dengan browser Playwright yang tersedia.
 
-Pengujian pada Supabase tim dilakukan setelah SQL tambahan diterapkan dan akun Google sudah diberi akses. Cek buat, edit, jadwalkan, konfirmasi upload, hapus, serta reload dengan akun tersebut.
+Pengujian browser memakai skema publik serta beberapa identitas fixture. Callback PKCE diuji dengan provider lokal, bukan login Google sungguhan. Tidak ada bypass auth fixture dalam kode produksi. Untuk memverifikasi Google asli, buka /login setelah konfigurasi Supabase siap, lalu cek onboarding, CRUD dan logout menggunakan dua akun yang berbeda. Tes legacy database tetap memverifikasi riwayat migrasi lama.
