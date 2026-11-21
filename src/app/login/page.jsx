@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
 
@@ -54,6 +55,10 @@ export default function LoginPage({ searchParams }) {
               </button>
             </form>
             <p className="mt-[18px] text-[13px] leading-[1.7] text-[#60525b]">Gunakan akun Google yang sudah diberi akses oleh admin</p>
+            <nav aria-label="Informasi legal" className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
+              <Link href="/terms" className="py-3 text-primary underline underline-offset-4">Syarat &amp; Ketentuan</Link>
+              <Link href="/privacy" className="py-3 text-primary underline underline-offset-4">Kebijakan Privasi</Link>
+            </nav>
             <Suspense fallback={null}>
               <LoginStatus searchParams={searchParams} />
             </Suspense>

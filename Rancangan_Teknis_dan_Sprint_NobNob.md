@@ -1,91 +1,74 @@
 # Rancangan Teknis dan Pembagian Sprint NobNob
 
-Tanggal rancangan 10 November 2026
+Tanggal rancangan awal: 10 November 2026. Revisi arsitektur publik: **20 November 2026**.
 
-Status draf untuk review tim. Acuan kebutuhan adalah SRS_NobNob.md. Pembagian halaman dan jumlah sprint mengikuti keputusan pengguna. Pembagian pekerjaan fondasi, library tambahan, nama tabel, dan detail kontrak di bawah merupakan usulan implementasi.
+**Status:** rancangan target implementasi berikutnya. Revisi dokumen yang sama ini tidak berarti kode, SQL, Supabase, SRS atau mockup sudah mengikuti arsitektur baru. Keputusan satu pengguna satu usaha menggantikan akses internal satu usaha sebelumnya.
 
-## 1. Pembagian tanggung jawab
+## 1. Keputusan produk dan tanggung jawab
 
-| Anggota | Halaman utama | Tanggung jawab pendukung yang diusulkan |
+NobNob menjadi aplikasi web yang dapat didaftari pengguna umum melalui Google. **Satu pengguna memiliki satu usaha** dengan data terpisah dari pengguna lain. Versi pertama tidak memiliki undangan anggota, role admin/user, whitelist, pemilih usaha, tabel workspace, atau pengelolaan banyak usaha. Akun Google untuk login berbeda dari akun TikTok yang dihubungkan.
+
+Fitur tetap Dashboard, Posts, Calendar, Accounts, Analytics, AI Studio, dan Settings. Manajemen konten adalah fitur utama; AI asisten tambahan. Penjadwalan mencatat rencana dan unggah TikTok tetap manual. Profil usaha cukup nama, deskripsi, dan satu kolom preference/content guidelines. Desain mengutamakan penggunaan melalui HP.
+
+| Anggota | Halaman utama | Tanggung jawab pendukung |
 | --- | --- | --- |
-| Mada | Dashboard, Posts, AI Studio | Supabase (proyek, skema, migration, RLS, Vault), Auth (login Google, sesi, middleware, dan izin whitelist), kerangka aplikasi, layanan Posts, prediksi, dan AI |
-| Cleo | Calendar, Analytics | Tampilan kalender dan ringkasan statistik TikTok terkini dari Novan |
-| Novan | Settings, Accounts | Tampilan Settings termasuk whitelist, konfigurasi layanan, koneksi TikTok, dan sinkronisasi metadata/statistik |
+| Mada | Dashboard, Posts, AI Studio | Supabase, skema/RLS, auth publik, onboarding, guard pemilik, komponen bersama, layanan Posts, integrasi prediksi/AI |
+| Cleo | Calendar, Analytics | Kalender WIB, agregasi statistik pemilik, ringkasan Dashboard |
+| Novan | Settings, Accounts | Pengaturan usaha/AI, koneksi TikTok, resolver, pagination dan sinkronisasi |
 
-PIC halaman menangani antarmuka, Route Handler, validasi, dan integrasi data halaman tersebut. Mada menyediakan skema database serta endpoint Auth dan whitelist yang dipakai Novan di Settings. Perubahan kontrak yang dipakai halaman lain direview oleh konsumennya.
+PIC halaman menangani UI, Route Handler, validasi, dan integrasi. **Mada tetap pemegang database.** Tim AI menyediakan dataset, model, baseline, akurasi, ambang kategori dan kontrak input/output. Mada mengintegrasikan layanan, bukan menetapkan algoritma model.
 
-Tim AI menyediakan layanan model prediksi dan definisi hasil. Mada mengintegrasikan layanan itu ke modal Buat Post dan tool AI Studio. Detail Post menampilkan hasil yang sudah tersimpan. Dataset, pelatihan, akurasi, baseline, serta ambang kategori tetap dikelola tim AI.
+### 1.1 Kondisi repository dan target
 
-## 2. Tech stack
-
-### 2.1 Stack utama
-
-| Bagian | Pilihan | Pemakaian |
+| Bagian | Kondisi saat revisi | Target |
 | --- | --- | --- |
-| Aplikasi | Next.js App Router + JavaScript | Satu repository untuk antarmuka dan backend aplikasi |
-| Interaksi browser | React Client Components | Form, chat, dialog, kalender, filter, dan grafik |
-| Kerangka halaman | Next.js layout/page | Shell, navigasi, dan pemeriksaan akses awal |
-| Backend | Next.js Route Handlers di app/api | Mutasi data, integrasi TikTok, AI chat, dan layanan prediksi |
-| Database | Supabase PostgreSQL | Data usaha, Posts, tautan video, chat, prediksi |
-| Login | Supabase Auth + Google OAuth | Identitas pengguna dan sesi berbasis cookie |
-| Pembatasan akses | Guard server + PostgreSQL RLS | Whitelist aktif dan batas usaha |
-| Penyimpanan rahasia | Supabase Vault | API key AI serta token akses/refresh TikTok melalui server |
+| Google Auth | Callback/guard masih memakai whitelist dan RPC klaim | Daftar publik, profil UUID Auth, onboarding |
+| Skema SQL | Satu usaha, config/Accounts singleton global | Lima tabel dengan pemilik dan RLS baru |
+| Posts | CRUD/status sudah ada dalam model lama | Pertahankan perilaku, tambahkan isolasi pemilik |
+| Publik | Login, Terms/Privacy ada; root redirect ke dashboard | Website produk publik, daftar, legal dan akses aplikasi |
+| TikTok | Endpoint sementara mengambil detail per tautan | OAuth/Display API setelah validasi sandbox dan persetujuan |
+| AI/prediksi | Belum aktif | Sesuai kontrak tim AI dan konfigurasi pemilik |
 
-Client Components dipakai untuk form, chat, dan filter. Layout server memeriksa akses dan menampilkan kerangka halaman. Gunakan `.jsx` untuk halaman dan komponen React, serta `.js` untuk logika server dan Route Handlers (`route.js`).
+Balasan TikTok Support menyatakan aplikasi satu bisnis dengan staf terbatas tidak memenuhi review. Pembukaan akses harus menjadi perubahan produk nyata, bukan sekadar mengganti deskripsi pengajuan. Akses publik **tidak menjamin persetujuan API**.
 
-Sumber [Next.js Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components), [Route Handlers](https://nextjs.org/docs/app/api-reference/file-conventions/route), [Supabase server-side client](https://supabase.com/docs/guides/auth/server-side/creating-a-client?framework=nextjs).
+## 2. Stack, arsitektur dan struktur
 
-### 2.2 Library pendukung yang diusulkan
+### 2.1 Stack
 
-| Kebutuhan | Pilihan | Catatan |
-| --- | --- | --- |
-| Styling | Tailwind CSS | Warna, radius, dan huruf mengikuti mockup NobNob terakhir |
-| Dialog dan kontrol dasar | shadcn/ui, pilih komponen seperlunya | Sesuaikan token dengan desain NobNob |
-| Form | React Hook Form + Zod | Schema Zod juga divalidasi pada server |
-| Cache data API | TanStack Query | Query key bersama dan invalidasi sesudah mutasi |
-| Grafik | Recharts | Perbandingan total terkini antarvideo |
-| Calendar | Komponen bulan dan agenda internal | Cukup pilih tanggal/jam melalui form sesuai SRS |
-| Client Supabase | @supabase/supabase-js + @supabase/ssr | Pisahkan client browser, server bersesi, dan server admin |
-| AI chat | Adapter server untuk Chat Completions kompatibel OpenAI | Endpoint dan model berasal dari Settings |
+| Bagian | Pilihan |
+| --- | --- |
+| Aplikasi/backend | Next.js App Router + JavaScript, Route Handlers dalam `/api` |
+| UI | React, Tailwind CSS, tema/font NobNob; komponen JSX PascalCase |
+| Form | React Hook Form + Zod, validasi ulang di server |
+| Data/cache UI | TanStack Query, query key menyertakan identitas pemilik |
+| Database | Supabase PostgreSQL dengan RLS |
+| Auth | Supabase Auth + Google OAuth, cookie SSR |
+| Rahasia | Supabase Vault melalui operasi server terbatas |
+| AI | Adapter Chat Completions kompatibel OpenAI; endpoint/model/key per pengguna |
+| Grafik/kalender | Recharts bila diperlukan; kalender bulan/agenda internal |
 
-Versi paket ditetapkan bersama saat Sprint 1, menggunakan rilis stabil yang saling kompatibel dan satu lockfile. Library ini adalah usulan, bukan penambahan fitur produk.
+Versi repository saat revisi: Next.js 16.4.6, React 19.3.0, Supabase JS 2.119.0 dan SSR 0.12.7. Pakai lockfile dan baca panduan Next.js terpasang sebelum implementasi; tidak melakukan upgrade paket sebagai bagian perombakan. Cookie SSR memakai `getAll`/`setAll`.
 
-### 2.3 Arsitektur aplikasi
+**Tidak menggunakan `SUPABASE_SERVICE_ROLE_KEY`.** Browser hanya memiliki URL dan publishable key Supabase. Route Handler memakai client bersesi. Secret dan referensi Vault tidak masuk respons browser. Fungsi Vault yang diperlukan harus spesifik, terbatasi grant, dan memeriksa `auth.uid()` serta kepemilikan; bukan pembaca secret umum berdasarkan ID dari client.
 
-```mermaid
-flowchart LR
-    UI[Browser Next.js Client Components] --> API[Next.js Route Handlers]
-    UI --> AUTH[Supabase Auth dan Google]
-    AUTH --> SESSION[Sesi cookie terverifikasi]
-    SESSION --> GUARD[Guard server dan whitelist aktif]
-    GUARD --> API
-    API --> SERVICE[Service aplikasi dan validasi]
-    SERVICE --> DB[(Supabase PostgreSQL dengan RLS)]
-    SERVICE --> VAULT[Vault melalui akses server terbatas]
-    SERVICE --> TIKTOK[TikTok OAuth dan data API]
-    SERVICE --> LLM[API chat kompatibel OpenAI]
-    SERVICE --> PRED[Layanan prediksi tim AI]
-```
-
-Data fitur dimuat oleh browser melalui API aplikasi. Server Component yang perlu data awal dapat memakai service yang sama secara langsung. Semua permintaan ke TikTok, LLM, dan model prediksi dilakukan dari server.
-
-Server memverifikasi identitas pada setiap endpoint, memeriksa whitelist aktif, lalu memvalidasi input. Middleware/Proxy mengurus refresh sesi dan redirect awal. Pemeriksaan endpoint dan RLS tetap berlaku ketika pengguna mengakses URL API secara langsung.
-
-Gunakan nama berkas middleware atau Proxy sesuai versi Next.js yang dipin pada Sprint 1. Satu helper akses dipakai seluruh Route Handler.
-
-### 2.4 Konvensi proyek
+### 2.2 Struktur target
 
 ```text
 src/
   app/
-    login/page.jsx
+    page.jsx                         # website publik; menggantikan redirect root nanti
+    login/page.jsx                   # masuk/daftar Google
+    onboarding/page.jsx
+    terms/page.jsx
+    privacy/page.jsx
     auth/callback/route.js
-    (workspace)/
-      layout.jsx
-      dashboard/page.jsx
-      posts/page.jsx
-      posts/new/page.jsx
+    auth/logout/route.js
+    dashboard/
+      layout.jsx                     # shell terlindungi
+      page.jsx
+      posts/page.jsx                 # Buat Post melalui modal
       posts/[id]/page.jsx
+      posts/[id]/edit/page.jsx
       calendar/page.jsx
       accounts/page.jsx
       accounts/videos/[id]/page.jsx
@@ -93,94 +76,106 @@ src/
       ai-studio/page.jsx
       settings/page.jsx
     api/
-      posts/...
-      dashboard/...
-      calendar/...
-      accounts/...
-      analytics/...
-      ai/...
-      settings/...
+      auth/login/route.js
+      me/route.js
+      onboarding/route.js
+      posts/... dashboard/... calendar/... accounts/...
+      analytics/... ai/... settings/...
+      tiktok/import/route.js         # endpoint sementara yang sudah ada
   features/
-    dashboard/ posts/ calendar/ accounts/
-    analytics/ ai-studio/ settings/
-  components/ui/
+    dashboard/ posts/ calendar/ accounts/ analytics/ ai-studio/ settings/
+  components/                        # komponen bersama di luar app
   lib/
-    auth/ supabase/ validation/ query-keys/
-    services/ providers/ time/
-supabase/
-  migrations/
-  seed.sql
+    auth/ api/ tiktok/
+  utils/supabase/
+  proxy.js
+sql/                                 # SQL dikelola Mada
 ```
 
-`.env.example` berisi nama variabel dan placeholder. Secret server tidak diberi awalan `NEXT_PUBLIC_`. Client browser hanya memiliki URL Supabase dan publishable key yang memang ditujukan untuk browser. Supabase admin/service key berada pada server.
+Tidak memakai `(workspace)`. Halaman/komponen React `.jsx`, logika dan Route Handler `.js`; helper `.mjs` yang sudah ada tidak wajib diganti karena revisi dokumen.
 
-### 2.5 Batas biaya dan deployment
+### 2.3 Arsitektur dan biaya
 
-Target operasional Rp0 dipertahankan. Hosting Next.js harus mendukung Route Handlers, cookie OAuth, dan batas waktu permintaan yang memadai. Pemilihan penyedia dilakukan saat Sprint 1 setelah mengecek kuota serta izin penggunaan untuk UMKM. Sebagai contoh, ketentuan Vercel Hobby membatasi penggunaan untuk kebutuhan personal nonkomersial sehingga kelayakan pemakaian mitra perlu diperiksa sebelum menjadikannya hosting produksi.
+```mermaid
+flowchart LR
+    PUBLIC[Website publik dan login] --> AUTH[Supabase Auth dan Google]
+    AUTH --> SESSION[Sesi terverifikasi]
+    SESSION --> PROFILE[Profil dan onboarding]
+    PROFILE --> API[Route Handlers dengan pemilik]
+    UI[Dashboard pengguna] --> API
+    API --> SERVICE[Validasi dan service]
+    SERVICE --> DB[(PostgreSQL dan RLS pemilik)]
+    SERVICE --> VAULT[Vault terbatas]
+    SERVICE --> TIKTOK[TikTok OAuth dan Display API]
+    SERVICE --> LLM[API AI pilihan pengguna]
+    SERVICE --> PRED[Layanan tim AI]
+```
 
-Gunakan subdomain penyedia untuk pilot bila tersedia. API chat memakai layanan yang dikonfigurasi melalui Settings dan sesuai budget. Pengiriman email reset password, penyimpanan file video, serta job sinkronisasi harian tidak diperlukan oleh alur yang disepakati.
+Target Rp0 adalah batas operasional awal, bukan janji kuota tak terbatas. Hosting produksi belum ditetapkan; periksa kuota, dukungan Route Handler, serta ketentuan penggunaan publik/UMKM sebelum dipilih. AI memakai konfigurasi pengguna, bukan kredit bersama yang dijanjikan gratis untuk seluruh pendaftar. Tidak menambah upload file video, email undangan/reset password, atau job sinkronisasi harian. Google menangani kredensial login.
 
-Sumber [Vercel Hobby](https://vercel.com/docs/plans/hobby).
+## 3. Database target dan ERD
 
-## 3. Desain database Supabase
+Tetap **lima tabel utama**, tanpa tabel workspace atau seed admin. Identitas pemilik menggunakan UUID Supabase Auth.
 
-MVP memakai satu ruang usaha. Lima tabel utama adalah `users`, `config`, `accounts`, `posts`, dan `ai_messages`. Daftar video, detail, dan statistik dibaca langsung dari TikTok API. Untuk mengaitkan video dengan Post, simpan URL pada `posts.video_url`.
-
-| Tabel | Kolom inti | Pemakaian |
+| Tabel | Kolom inti target | Fungsi |
 | --- | --- | --- |
-| `users` | `id` UUID, `email`, `role` (`admin` atau `user`), `auth_user_id` UUID nullable, `revoked_at` nullable | Whitelist, peran, dan kaitan dengan Supabase Auth |
-| `config` | `id` (tetap 1), `name`, `description`, `preference`, `ai_base_url`, `ai_model`, `ai_key_secret_id` | Profil dan preferensi usaha serta konfigurasi AI |
-| `accounts` | `id` UUID, `open_id`, `display_name`, `avatar_url`, `status`, `token_secret_id`, `expires_at`, `last_sync_at`, `sync_state` | Koneksi TikTok dan status sinkronisasi terakhir |
-| `posts` | `id` UUID, `title`, `content`, `duration_seconds`, `caption`, `hashtags`, `scheduled_at`, `status`, `video_url`, `prediction`, `created_at`, `updated_at` | Draft, jadwal, penautan video, dan hasil prediksi terakhir |
-| `ai_messages` | `id` UUID, `conversation_id` UUID, `user_id`, `role` (`user` atau `assistant`), `content`, `created_at`, `request_key`, `response_state`, `post_proposal` | Riwayat chat, proses respons, dan usulan Post yang menunggu persetujuan |
+| `users` | `id uuid PK/FK auth.users.id`, `email text UNIQUE` | Profil akun; tanpa `role`, `auth_user_id`, `revoked_at` |
+| `config` | `user_id uuid PK/FK users.id`, `name`, `description`, `preference`, `ai_base_url`, `ai_model`, `ai_key_secret_id` | Satu usaha/config AI per pengguna, menggantikan `id = 1` |
+| `accounts` | `id uuid PK`, `user_id uuid FK/UNIQUE`, `open_id text UNIQUE`, `display_name`, `avatar_url`, `status`, `token_secret_id`, `expires_at`, `last_sync_at`, `sync_state jsonb` | Maksimal satu koneksi TikTok per pengguna |
+| `posts` | `id uuid PK`, `user_id uuid FK`, `title`, `content`, `duration_seconds`, `caption`, `hashtags text[]`, `scheduled_at`, `status`, `video_url`, `prediction jsonb`, `created_at`, `updated_at` | Konten, jadwal, tautan dan prediksi pemilik |
+| `ai_messages` | `id uuid PK`, `conversation_id uuid`, `user_id uuid FK`, `role`, `content`, `created_at`, `request_key`, `response_state jsonb`, `post_proposal jsonb` | Chat pribadi dan proses tindakan AI |
 
-### 3.1 Penjelasan kolom yang ditambahkan
-
-- **`users.auth_user_id`** menghubungkan whitelist ke `auth.users.id`. Baris whitelist bisa dibuat dengan email sebelum orang itu login, saat UUID Supabase-nya belum diketahui. `users.id` adalah ID lokal dan tetap bisa direferensikan oleh chat.
-- **`users.revoked_at`** mencabut akses tanpa menghapus riwayat chat milik pengguna tersebut. Email yang ditambahkan kembali mengaktifkan baris lama.
-- **`config.preference`** satu teks opsional untuk preferensi dan content guidelines sekaligus. Contoh “Pakai bahasa santai, fokus promo makan siang, hindari klaim harga.” **`description`** berisi fakta usaha. Konfigurasi endpoint dan model diletakkan di baris yang sama karena dipakai bersama.
-- **`accounts.token_secret_id`** menunjuk token akses dan refresh yang disimpan sebagai secret di Vault. Secret API AI juga diakses hanya melalui server. Settings cukup mengembalikan `has_api_key`.
-- **`posts.prediction`** menyimpan hasil sukses terakhir, waktu, referensi input, serta status permintaan terbaru dalam `jsonb`. Cek ID permintaan sebelum menyimpan respons model agar hasil lama tidak menimpa hitungan baru. Perubahan input menandai hasil perlu dihitung ulang.
-- **`ai_messages.conversation_id`** mengelompokkan pesan dengan UUID yang sama. Riwayat sesi bisa ditampilkan dari pesan pertama dan waktu pesan terakhir. Untuk rancangan awal, server membuat ID grup dan memeriksa bahwa pengirim berhak menambah atau membaca pesan pada grup itu. `user_id` menunjuk pemilik percakapan pada pesan pengguna maupun asisten. Kebijakan riwayat pribadi atau bersama diputuskan sebelum implementasi.
-- **`ai_messages.post_proposal`** menyimpan satu usulan Post per respons asisten. Server mengunci pesan, memeriksa persetujuan atas versi usulan, lalu menyimpan Post dan ID hasil dalam satu transaksi. Pengulangan permintaan mengembalikan hasil tindakan yang sama.
-- **`accounts.sync_state`** menyimpan ID proses, status, cursor, waktu pengunci, dan kode error aman. Simpan status proses saja. Statistik dari API berada di memori sesi tampilan.
-
-Accounts membaca daftar video dari TikTok API dan mencocokkan ID TikTok dari respons dengan ID yang diekstrak dari `posts.video_url`. Calendar membaca `posts`. Analytics dan Dashboard membaca statistik langsung dari respons TikTok.
-
-## 4. ERD dan aturan data
+`ai_messages.role` tetap `user`/`assistant` sebagai jenis pesan, bukan role izin aplikasi.
 
 ```mermaid
 erDiagram
-    AUTH_USERS o|--o| USERS : binds_to
+    AUTH_USERS ||--o| USERS : has_profile
+    USERS ||--o| CONFIG : owns_business
+    USERS ||--o| ACCOUNTS : connects
+    USERS ||--o{ POSTS : owns
     USERS ||--o{ AI_MESSAGES : owns
-
-    USERS {
+    AUTH_USERS {
         uuid id PK
+    }
+    USERS {
+        uuid id PK,FK
         text email UK
-        text role
-        uuid auth_user_id FK,UK
-        timestamptz revoked_at
     }
     CONFIG {
-        smallint id PK
+        uuid user_id PK,FK
         text name
         text description
         text preference
+        text ai_base_url
+        text ai_model
+        uuid ai_key_secret_id
     }
     ACCOUNTS {
         uuid id PK
+        uuid user_id FK,UK
         text open_id UK
+        text display_name
+        text avatar_url
         text status
+        uuid token_secret_id
+        timestamptz expires_at
+        timestamptz last_sync_at
         jsonb sync_state
     }
     POSTS {
         uuid id PK
+        uuid user_id FK
         text title
         text content "Konsep dan script"
         integer duration_seconds
+        text caption
+        text_array hashtags
+        timestamptz scheduled_at
         text status
-        text video_url "Tautan TikTok"
+        text video_url
         jsonb prediction
+        timestamptz created_at
+        timestamptz updated_at
     }
     AI_MESSAGES {
         uuid id PK
@@ -188,252 +183,278 @@ erDiagram
         uuid conversation_id
         text role
         text content
+        timestamptz created_at
+        uuid request_key
+        jsonb response_state
+        jsonb post_proposal
     }
 ```
 
-`AUTH_USERS` adalah tabel bawaan Supabase. `config` berdiri sendiri karena satu barisnya berlaku untuk seluruh ruang kerja. Kolom lengkap ada di bagian 3.
+Nol atau satu profil/config mengakomodasi pengguna yang belum menyelesaikan login/onboarding. Setelah onboarding sukses, config tepat satu.
 
-### 4.1 Constraint minimum
+### 3.1 Constraint dan indeks
 
-- Normalisasi email dengan trim dan lowercase. `email` dan `auth_user_id` unik. Batasi role ke `admin` atau `user`.
-- Batasi `config` ke satu baris dengan PK dan `CHECK (id = 1)`. Alur Accounts mengelola satu akun TikTok aktif. Hubungkan ulang memakai baris akun yang sama. Penggantian identitas akun perlu keputusan terpisah agar histori video tidak bercampur.
-- Draft dan Terjadwal memiliki `video_url` kosong. Terjadwal wajib punya jadwal. Sudah Upload wajib punya URL TikTok yang terverifikasi. Simpan URL penuh `https://www.tiktok.com/@username/video/{id}` dari respons terverifikasi tanpa query atau fragmen. Index unik membaca ID dari URL agar satu video hanya dapat ditautkan ke satu Post.
-- Gunakan unique `ai_messages.request_key` untuk permintaan respons dan index `(conversation_id, created_at, id)` untuk urutan pesan.
+- `users.id` sama dengan UUID Auth, bukan UUID whitelist. Email trim/lowercase dari identitas terverifikasi; email bukan dasar otorisasi.
+- `config.user_id` PK memastikan satu usaha; nama wajib tidak kosong. Description/preference default string kosong, konfigurasi AI opsional.
+- `accounts.user_id` unik menggantikan singleton global. `open_id` unik mencegah identitas TikTok dipakai beberapa pemilik; konflik tidak membocorkan pemilik lain. Reconnect memakai baris yang sama. Pergantian identitas TikTok di luar versi pertama agar histori tidak bercampur.
+- Posts memiliki indeks `(user_id, status, scheduled_at)` dan `(user_id, updated_at, id)`. ID video yang diekstrak dari URL unik **per pengguna**, bukan global. ID pemilik wajib dan tidak dapat dipindahkan melalui PATCH.
+- `content` menyimpan konsep/script; tidak menambah `version` atau `call_to_action`. `prediction` menyimpan hasil, waktu dan referensi input; respons lama tidak menimpa permintaan baru, perubahan input menandai hasil lama.
+- Chat memakai unique `request_key` untuk idempotensi dan indeks `(user_id, conversation_id, created_at, id)`. Kedua role pesan dalam percakapan harus milik pengguna sama. Konfirmasi post_proposal memeriksa pemilik dan menyimpan Post/tindakan secara atomik.
+- sync_state hanya status/cursor/waktu/kode error aman, bukan statistik atau secret.
 
-### 4.2 Alur login dan hak whitelist
+### 3.2 RLS dan akses server
 
-1. Tim menyiapkan email whitelist pada tabel `users` sebelum login, termasuk admin pertama dengan role `admin`. Dari `/login`, pengguna memulai `POST /api/auth/login`, lalu melanjutkan Google OAuth melalui Supabase Auth.
-2. Untuk akun Auth baru, Before User Created Postgres Hook `public.hook_check_signup_whitelist` menolak email di luar whitelist aktif sebelum insert ke `auth.users`. Blok SQL hook harus dipasang dan hook diaktifkan di dashboard Supabase; memasang fungsi saja tidak mengaktifkannya.
-3. `GET /auth/callback` menukar kode PKCE menjadi sesi, lalu memanggil RPC `claim_whitelist_membership` dengan sesi pengguna, tanpa kunci berprivilege. RPC memverifikasi identitas Google dan mengikat UUID Auth ke baris whitelist aktif secara atomik jika belum terikat; baris yang sudah terikat hanya dapat dipakai oleh UUID yang sama. Jika klaim gagal, akses ditolak.
-4. Proxy memperbarui sesi dan menjaga akses awal; pada setiap permintaan, server memeriksa UUID dan keanggotaan aktif. RLS tetap menjaga anggota yang sudah ada dan menolak akses setelah pencabutan, termasuk akses API atau database langsung.
-5. Route Handler tambah dan cabut akses memeriksa `users.role = 'admin'` dari database. Pengguna biasa dapat mengelola fitur aplikasi yang diizinkan. Route tambah whitelist membuat anggota dengan role `user`. Pengangkatan admin dilakukan melalui setup tim.
-6. Pencabutan mengisi `revoked_at` dan berlaku pada permintaan berikutnya. Akses admin awal dilindungi dari penghapusan lewat Settings agar ruang kerja tetap punya pengelola. Logout mengakhiri sesi pengguna.
+Semua tabel memakai RLS untuk `authenticated`: `users.id = (select auth.uid())`; tabel lain `user_id = (select auth.uid())`. SELECT/DELETE memakai USING, INSERT memakai WITH CHECK, UPDATE memakai **USING dan WITH CHECK** serta SELECT policy yang diperlukan. Grant dibatasi operasi fitur. Tidak ada akses `anon` ke data aplikasi atau admin aplikasi yang melewati policy.
 
-Role dan UUID Auth tidak dapat ditulis langsung oleh browser. Terapkan RLS dan batasi hak tulis tabel `users` ke operasi server yang memang diperlukan. Untuk operasi yang memakai kunci server berprivilege, pemeriksaan sesi dan role tetap dijalankan sebelum mutasi. Rahasia Vault, payload error mentah, dan referensi token tidak masuk response browser.
+Server memverifikasi sesi, menentukan pemilik, dan menambahkan filter pemilik eksplisit di service. RLS tetap menjaga akses database langsung. ID objek, body/query pemilik, atau metadata yang dapat diedit pengguna bukan bukti kewenangan. Objek bukan milik sendiri mengembalikan 404. Identitas pemilik tidak boleh diubah lewat request.
 
-Sumber [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [Supabase Vault](https://supabase.com/docs/guides/database/vault).
+Tidak mengekspos kolom secret/reference Vault melalui SELECT browser. Operasi koneksi/secret harus terbatasi berdasarkan pemilik; client tidak bebas menulis open_id, pemilik, atau reference token. Penghapusan akun belum menjadi fitur otomatis; berikan grant hanya sesuai kebutuhan.
 
-## 5. Kontrak layanan dan pembagian endpoint
+Sumber: [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [Supabase Vault](https://supabase.com/docs/guides/database/vault).
+
+## 4. Auth publik dan onboarding
+
+1. `/` menjadi website publik yang menjelaskan produk/cara kerja, menyediakan masuk/daftar dan tautan legal langsung. Bukan sekadar mengganti teks pengajuan.
+2. `/login` memiliki satu alur Google untuk pengguna baru/lama, tanpa form password atau persetujuan admin.
+3. `POST /api/auth/login` memulai OAuth Supabase dengan origin/callback valid. `GET /auth/callback` menukar PKCE dan memverifikasi sesi Google.
+4. Callback memastikan baris users untuk UUID sesi tersedia melalui insert/upsert bersesi yang idempoten dan RLS sendiri. Email berasal dari identitas terverifikasi, bukan body. Pengguna Auth lama tanpa profil aplikasi juga melalui langkah ini.
+5. Config belum ada → `/onboarding`; config sudah ada → `/dashboard`. Kegagalan profil dapat dicoba lagi, bukan menghapus akun Auth sebagai fallback.
+6. Onboarding meminta nama wajib setelah trim dan deskripsi opsional. `POST /api/onboarding` membuat config satu kali. Request berulang/paralel tidak membuat usaha kedua atau menimpa config; kembalikan baris yang ada. Edit selanjutnya lewat Settings.
+7. Logout mengakhiri sesi dan membersihkan cache UI pemilik.
+
+```mermaid
+flowchart TD
+    START[Website publik] --> LOGIN[Masuk atau daftar Google]
+    LOGIN --> CALLBACK[Callback dan verifikasi sesi]
+    CALLBACK --> PROFILE[Pastikan profil sendiri tersedia]
+    PROFILE --> CHECK{Config sudah ada?}
+    CHECK -->|Tidak| FORM[Onboarding nama dan deskripsi]
+    FORM --> SAVE[Simpan config pemilik]
+    SAVE --> DASH[Dashboard pribadi]
+    CHECK -->|Ya| DASH
+```
+
+### 4.1 Guard dan transisi auth lama
+
+Proxy memperbarui cookie dan redirect awal; layout/root bukan satu-satunya pengaman. Semua endpoint/service dan RLS memeriksa akses. `/`, `/login`, `/terms`, `/privacy` publik; onboarding memerlukan sesi tetapi belum config. Dashboard tanpa sesi → login, belum config → onboarding.
+
+API fitur tanpa sesi → 401. Pengguna belum onboarding → 409 `ONBOARDING_REQUIRED`. `/api/me`, onboarding dan logout boleh diakses setelah login tanpa config. Guard mengembalikan client bersesi dan user.id terverifikasi, tanpa RPC whitelist.
+
+**Before User Created Hook whitelist harus dinonaktifkan di dashboard Supabase saat implementasi.** Perubahan callback saja tidak cukup. `claim_whitelist_membership`, helper admin/keanggotaan, seed admin dan endpoint whitelist tidak termasuk target; pembersihan dependensinya dilakukan Mada nanti.
+
+### 4.2 Koneksi TikTok terpisah
+
+Login Google menentukan pengguna NobNob. Accounts memulai OAuth TikTok terpisah. State mengikat sesi/pemilik/proses, diperiksa dan hanya sekali pakai; PKCE sesuai produk. Token tidak masuk URL/log/browser. Callback, refresh, disconnect dan pagination hanya memakai koneksi pemilik sesi. Disconnect tidak menghapus Post, tetapi token/koneksi tidak dipakai sampai otorisasi ulang. ID koneksi/open_id dari client tidak dapat dipakai mengambil alih akun.
+
+## 5. Kontrak API dan aturan fitur
 
 ### 5.1 Format bersama
 
-Response berhasil memakai `{ data, meta }`. Response gagal memakai `{ error: { code, message, fields? }, requestId }`. Daftar memakai pagination. Gunakan 401 untuk belum login, 403 untuk akses tidak diizinkan, 409 untuk konflik tautan, 422 untuk input tidak valid, serta 429/503 sesuai gangguan penyedia.
+Berhasil: `{ data, meta }`. Gagal: `{ error: { code, message, fields? }, requestId }`. Daftar memakai pagination. Gunakan 401 tanpa sesi, 403 operasi dilarang, 404 objek tidak ada/bukan milik sendiri, 409 konflik/onboarding belum selesai, 422 validasi, serta 429/503 sesuai gangguan penyedia. ID dan integer besar yang berisiko kehilangan presisi JavaScript dikirim sebagai string. Respons data pengguna `private, no-store`; tidak memuat stack trace/token/secret mentah.
 
-Server menentukan akses dari sesi Supabase Auth dan baris users yang aktif. Role dan ID pengguna diambil dari server. DTO API menggunakan string untuk ID dan angka PostgreSQL yang berpotensi melewati batas integer aman JavaScript.
+`GET /api/me`: `{ data: { user: { id, email }, onboardingCompleted }, meta: {} }`. `POST /api/onboarding`: `{ name, description? }`. Server tidak menerima user_id untuk menentukan pemilik. Query key TanStack Query menyertakan user.id; cache dibersihkan saat logout/pergantian sesi dan tidak menginvalidasi data pengguna lain.
 
-### 5.2 Endpoint utama
+### 5.2 Endpoint utama target
 
-| Method dan path | PIC | Konsumen |
+| Method dan path | PIC | Tindakan |
 | --- | --- | --- |
-| POST /api/auth/login | Mada | Mulai Google OAuth dari /login dengan Supabase |
-| GET /auth/callback | Mada | Tukar kode PKCE untuk sesi dan panggil claim_whitelist_membership dengan sesi pengguna |
-| GET /api/me | Mada | Identitas pengguna dan role dari tabel users |
-| GET/PATCH /api/settings/business | Novan | Settings dan konteks AI |
-| GET/PUT /api/settings/ai | Novan | Konfigurasi AI tersamarkan |
-| POST /api/settings/ai/test | Novan | Tes koneksi server |
-| GET/POST /api/settings/whitelist | Mada | Daftar/tambah whitelist untuk UI Settings Novan |
-| DELETE /api/settings/whitelist/[id] | Mada | Cabut akses dari UI Settings Novan |
-| GET /api/accounts/tiktok | Novan | Koneksi dan metadata |
-| GET /api/accounts/tiktok/connect | Novan | Mulai OAuth, state dan PKCE bila diperlukan |
-| GET /api/accounts/tiktok/callback | Novan | Selesaikan OAuth |
-| POST /api/accounts/tiktok/disconnect | Novan | Putus akun |
-| GET /api/accounts/tiktok/videos | Novan | Semua video tersedia, pagination |
-| GET /api/accounts/tiktok/videos/[id] | Novan | Detail video dan hubungan Post |
-| POST /api/accounts/tiktok/sync | Novan | Mulai/lanjut sinkronisasi |
-| GET /api/accounts/tiktok/sync | Novan | Status dan progres sinkronisasi aktif atau terakhir |
-| GET/POST /api/posts | Mada | Daftar/cari/filter dan buat Post |
-| GET/PATCH/DELETE /api/posts/[id] | Mada | Detail/edit/hapus |
-| POST /api/posts/[id]/link-video | Mada, memakai resolver Novan | Konfirmasi upload untuk Post yang sudah ada |
-| POST /api/posts/import-tiktok | Mada, memakai resolver Novan | Buat Post baru dari modal di Accounts |
-| POST /api/predictions | Mada | Prediksi dari input calon Post tanpa ID. Tool AI Studio memakai service server yang sama. |
-| GET /api/posts/[id]/predictions/latest | Mada | Hasil dan freshness |
-| GET /api/calendar | Cleo | Query Post dalam rentang kalender |
-| GET /api/analytics | Cleo | Total, interval, grafik, sorotan |
-| GET /api/dashboard | Mada | Overview, memakai agregasi Cleo |
-| GET/POST /api/ai/conversations | Mada | Riwayat dan sesi |
-| GET /api/ai/conversations/[id]/messages | Mada | Riwayat pesan |
-| POST /api/ai/conversations/[id]/messages | Mada | Kirim pesan dan jalankan satu percobaan respons |
-| POST /api/ai/messages/[id]/retry | Mada | Ulangi langkah gagal sesuai batas server |
-| POST /api/ai/messages/[id]/cancel | Mada | Batalkan penantian |
-| POST /api/ai/messages/[id]/confirm | Mada | Setujui versi usulan pada pesan dan simpan Post |
+| POST /api/auth/login | Mada | Login/daftar Google melalui Supabase |
+| GET /auth/callback | Mada | Tukar PKCE, pastikan profil sendiri, redirect sesuai onboarding |
+| POST /auth/logout | Mada | Logout dan pembersihan sesi/cache |
+| GET /api/me | Mada | Identitas sendiri dan status onboarding |
+| POST /api/onboarding | Mada | Buat satu config usaha secara idempoten |
+| GET/PATCH /api/settings/business | Novan | Nama, deskripsi, preference usaha sendiri |
+| GET/PUT /api/settings/ai | Novan | Pengaturan sendiri; key tersamarkan, respons `has_api_key` |
+| POST /api/settings/ai/test | Novan | Tes koneksi server dengan konfigurasi pemilik |
+| GET /api/accounts/tiktok | Novan | Koneksi sendiri dan metadata aman |
+| GET /api/accounts/tiktok/connect | Novan | Mulai OAuth untuk pemilik sesi |
+| GET /api/accounts/tiktok/callback | Novan | Periksa state, ikat koneksi dan simpan token aman |
+| POST /api/accounts/tiktok/disconnect | Novan | Putus koneksi sendiri |
+| GET /api/accounts/tiktok/videos | Novan | Daftar akun sendiri, cursor/pagination |
+| GET /api/accounts/tiktok/videos/[id] | Novan | Detail dan hubungan Post sendiri |
+| POST /api/accounts/tiktok/sync | Novan | Mulai/lanjut pengambilan data pemilik |
+| GET /api/accounts/tiktok/sync | Novan | Status/progres proses pemilik |
+| GET/POST /api/posts | Mada | Daftar/cari/filter dan buat Post sendiri |
+| GET/PATCH/DELETE /api/posts/[id] | Mada | Detail/edit/hapus Post sendiri |
+| POST /api/posts/[id]/link-video | Mada + resolver Novan | Konfirmasi unggah pada Post sendiri |
+| POST /api/posts/import-tiktok | Mada + resolver Novan | Buat Post dari modal Accounts |
+| POST /api/predictions | Mada | Prediksi calon Post dengan histori koneksi sendiri |
+| GET /api/posts/[id]/predictions/latest | Mada | Hasil tersimpan dan freshness sendiri |
+| GET /api/calendar | Cleo | Jadwal Posts sendiri pada rentang WIB |
+| GET /api/analytics | Cleo | Statistik konten tertaut sendiri |
+| GET /api/dashboard | Mada | Ringkasan Posts/statistik/error sendiri |
+| GET/POST /api/ai/conversations | Mada | Daftar/buat percakapan pribadi |
+| GET /api/ai/conversations/[id]/messages | Mada | Riwayat percakapan sendiri |
+| POST /api/ai/conversations/[id]/messages | Mada | Kirim pesan dan satu percobaan respons |
+| POST /api/ai/messages/[id]/retry | Mada | Lanjutkan retry sesuai batas server |
+| POST /api/ai/messages/[id]/cancel | Mada | Batalkan kelanjutan proses sendiri |
+| POST /api/ai/messages/[id]/confirm | Mada | Setujui usulan dan simpan Post sendiri, idempoten |
 
-Pengeditan jadwal Calendar memakai PATCH /api/posts/[id] milik Mada, sehingga aturan status tetap satu. Accounts memanggil `POST /api/posts/import-tiktok` dengan `videoId`, `title`, dan `content`. Server memverifikasi video melalui resolver Novan. Endpoint unlink/koreksi disediakan bersama layanan Posts jika tindakan koreksi diaktifkan sesuai default SRS.
+Tidak ada endpoint Settings whitelist atau role. Tidak perlu workspaceId pada path karena satu pengguna satu usaha. Semua ID objek tetap diperiksa kepemilikannya.
 
-### 5.3 Penautan video atomik
+**Endpoint sementara yang sudah ada:** `POST /api/tiktok/import` menerima `{ username, urls }`, maksimal 3 URL penuh video/foto, body 8 KB, timeout 10 detik per postingan dan maxDuration 60 detik. Mengambil detail publik tanpa menyimpan statistik atau menemukan daftar akun; tidak membuktikan kepemilikan. Guard masih whitelist dan harus diganti saat fondasi publik diimplementasikan. Tautan pendek belum didukung dan akses dari Vercel belum dibuktikan. Endpoint ini bukan resolver resmi untuk verifikasi akun.
 
-**Tahap implementasi CRUD Posts:** penautan sementara memeriksa format link penuh `https://www.tiktok.com/@username/video/ID` di browser dan server. Query string serta fragmen dibuang. Post Terjadwal langsung menjadi Sudah Upload setelah format valid; UI menyatakan kepemilikan belum diperiksa melalui TikTok API. Integrasi resolver/verifikasi kepemilikan pada alur di bawah dikerjakan setelah CRUD. Indeks unik ID video tetap menjadi penjamin konflik 409, termasuk request bersamaan. PATCH memakai `updated_at` sebagai kondisi update untuk mencegah perubahan bersamaan tertimpa, tanpa menambah kolom version.
+### 5.3 Posts, Calendar dan penautan
 
+- Daftar Posts: cari judul, filter Semua/Draft/Terjadwal/Sudah Upload, pagination 20 item, urutan pembaruan terbaru, selalu dibatasi pemilik.
+- Modal Buat Post: judul, konsep/script, durasi `HH:MM:SS`, caption, hashtag, tanggal/jam. Judul wajib setelah trim dan maksimal 160 karakter. Durasi opsional, tetapi bila diisi valid dan lebih dari nol; simpan detik. Hashtag array tanpa duplikasi.
+- Input waktu selalu WIB, simpan UTC. Draft memiliki jadwal/URL null. Terjadwal wajib jadwal dan URL null. Jadwal lampau boleh dengan peringatan/penanda terlewat. Batalkan Jadwal kembali Draft dan mengosongkan jadwal.
+- Tandai Sudah Upload meminta link penuh video. Tahap CRUD saat ini memvalidasi format, membuang query/fragmen, lalu menyimpan status uploaded dan URL dengan penjelasan kepemilikan belum diperiksa. Tahap resmi berikutnya memverifikasi video terhadap koneksi pemilik sebelum penyimpanan atomik.
+- Duplikasi ID video pada Post lain milik pengguna yang sama → 409. Edit isi uploaded mempertahankan status. PATCH memakai updated_at untuk konflik perubahan tanpa kolom version.
+- Hapus memerlukan konfirmasi. Menutup form yang berubah meminta konfirmasi; gagal simpan mempertahankan isian dan tombol dinonaktifkan selama request.
+- Accounts menampilkan daftar/detail tertaut dan belum tertaut dari koneksi sendiri. Modal impor meminta judul dan konsep/script; server mengambil caption/hashtag, durasi bila tersedia, URL, dan tanggal unggah dari video terverifikasi. scheduled_at memakai tanggal unggah aktual, status uploaded. Tanggal tidak tersedia → error dan pertahankan isian.
+- Calendar mengubah jadwal lewat API Posts yang sama. Mutasi menginvalidasi Posts/Calendar/Dashboard; penautan/hapus juga Accounts/Analytics dalam cache pemilik.
 
-1. Novan menyediakan service verifikasi link/ID video terhadap akun terhubung.
-2. Endpoint Mada memeriksa Post dan hubungan video.
-3. Server memeriksa keanggotaan aktif dan kepemilikan video melalui TikTok API, lalu memperbarui `video_url` dan `status = uploaded` dalam satu operasi database. Konflik ID video mengembalikan 409.
-4. Pengambilan statistik dapat menyusul. Gagal mengambil statistik tidak membatalkan hubungan valid yang sudah tersimpan.
+Dukungan foto pada scraper sementara tidak otomatis berarti seluruh alur Posts atau API resmi mendukung foto. Validasi kontrak/UI sebelum memperluasnya; jangan menjanjikan semua foto sudah didukung.
 
-Untuk impor dari Accounts, modal meminta **Judul** dan **Konsep dan script**. Server membuat Post baru dengan `title` dan `content` dari input, `caption` dari deskripsi TikTok, `hashtags` yang diekstrak dari caption, `scheduled_at` dari tanggal publikasi aktual TikTok, `status = uploaded`, dan `video_url` dari respons TikTok yang terverifikasi. Bila tanggal upload tidak tersedia, tampilkan error dan pertahankan isian modal.
+### 5.4 TikTok, sinkronisasi dan Analytics
 
-Referensi endpoint [TikTok List Videos](https://developers.tiktok.com/docs/en/tiktok-api-v2-video-list) dan [TikTok Query Videos](https://developers.tiktok.com/docs/en/tiktok-api-v2-video-query).
+Target memakai Login Kit/Display API dari akun yang memberikan izin. Scope minimum awal `user.info.basic` dan `video.list`, dengan validasi sandbox. Produksi menunggu persetujuan; sandbox bukan jaminan akses produksi permanen.
 
-### 5.4 Sinkronisasi dan Analytics
+Saat aplikasi/fitur membutuhkan data atau pengguna menekan Sinkronkan Sekarang, server mengambil data terbaru yang tersedia dari provider. Daftar diproses per halaman sampai selesai/gagal; tampilkan progres dan cakupan. Batas per halaman bukan batas total video. Jangan menjanjikan angka realtime serentak atau akses ke postingan privat/terhapus.
 
-Saat membuka workspace atau memilih **Sinkronkan Sekarang**, Route Handler meminta data terbaru dari TikTok dan mengembalikannya ke UI. Supabase menyimpan status koneksi dan tautan video pada Post. Views, likes, komentar, dan shares hanya berada di respons API dan memori UI selama sesi tampilan, tanpa persistensi browser atau database. Dashboard dan Analytics berbagi hasil pengambilan agar perpindahan menu tidak memicu permintaan penuh ganda.
+Keputusan penyimpanan tetap: **daftar, detail dan statistik TikTok tidak dipersist ke database atau browser storage**. Database menyimpan koneksi/status, URL Post dan hasil prediksi. Data provider berada di memori/cache sesi pemilik. Dashboard dan Analytics berbagi hasil agar perpindahan menu tidak mengambil seluruh daftar berulang. Reload meminta data lagi.
 
-Jika pengambilan gagal atau parsial, tampilkan cakupan yang tersedia dan pesan yang sesuai. Angka yang belum tersedia ditampilkan kosong, bukan nol. Bila hasil sebelumnya masih ada di memori, tampilkan sebagai data dari waktu pengambilan sebelumnya. Setelah halaman dimuat ulang, aplikasi meminta data lagi.
+Jika gagal/parsial, tampilkan error, data yang tersedia, waktu pengambilan dan cakupan. Nilai belum tersedia bukan nol. Hasil lama hanya dipakai jika masih ada di sesi pemilik sama dan diberi waktu pembaruan; parsial tidak dianggap histori lengkap.
 
-Cleo menyaring video yang sudah ditautkan menurut `published_at` dan periode 7/30 hari atau rentang khusus. Total dan peringkat dihitung dari angka terkini video yang lolos filter. Bila memakai grafik, bandingkan total terkini antarvideo.
+Analytics menghitung **video tertaut ke Posts sendiri**. Filter 7/30 hari/rentang khusus berdasarkan tanggal unggah. Grafik membandingkan total terkini, bukan mengarang pertumbuhan harian masa lalu. Accounts tetap tempat daftar menyeluruh yang tersedia dan penautan.
 
-### 5.5 Retry AI
+Validasi field API resmi, termasuk dukungan foto, saves, kelengkapan caption dan histori. Jangan menyamakan semua field scraper dengan Display API.
 
-Maksimal satu permintaan awal dan 20 retry. Jumlah retry, lease, dan next_retry_at dicatat server pada pesan assistant yang sama. Browser hanya menjadwalkan kelanjutan, server memutuskan apakah percobaan masih boleh dijalankan. Batalkan menghentikan kelanjutan, sedangkan tindakan simpan yang sudah applied tetap tersimpan.
+Sumber: [Display API](https://developers.tiktok.com/docs/en/display-api-overview), [List Videos](https://developers.tiktok.com/docs/en/tiktok-api-v2-video-list/), [Video Object](https://developers.tiktok.com/docs/en/tiktok-api-v2-video-object).
 
-Satu request server mengerjakan satu percobaan. Key salah, model tidak tersedia, dan kuota harian habis tidak langsung dicoba ulang. Jeda mengikuti Retry-After penyedia atau backoff. Dashboard membaca error aktif dari `ai_messages.response_state` dan `accounts.sync_state`.
+### 5.5 AI Studio dan prediksi
 
-## 6. Pembentukan dua sprint
+AI Studio tetap chat biasa. Pengguna merevisi ide dan menyatakan setuju; tindakan simpan hanya setelah persetujuan lewat service Posts dengan hasil idempoten. Konteks berisi profil/preference usaha sendiri dan riwayat konten berkinerja tinggi dari koneksi sendiri bila tersedia. Prompt, tool, dan model tidak menerima data usaha pengguna lain.
 
-Sprint 1 menyiapkan dasar proyek, akses, dan kontrak data. Sprint 2 memakai dasar itu untuk membuat halaman beserta alur API-nya. PIC utama mengerjakan dan menyerahkan hasil. Kolom review/dukungan menunjukkan siapa yang membantu mengecek hasil. Durasi mengikuti deadline tim.
+Endpoint/model/key OpenAI-compatible berasal dari Settings pemilik. Server memvalidasi tujuan agar tidak menjadi akses jaringan internal/metadata hosting, menjaga secret, dan membatasi request sesuai kuota. AI tidak boleh memilih atau mengganti identitas pemilik melalui argumen tool.
 
-### Sprint 1 — Setup awal proyek
+Prediksi dipanggil dari modal Buat Post dan tool AI Studio; detail Post hanya menampilkan hasil tersimpan. Hasil yang cocok dengan input disimpan di posts.prediction, perubahan input menandai hasil lama. Kategori tetap Potensi Melonjak, Potensi Stabil, atau Potensi Terbatas sesuai kontrak tim AI; aplikasi tidak menetapkan ambang baru.
 
-**Tujuan.** Semua anggota dapat menjalankan aplikasi yang sama, login dengan akun yang diizinkan, dan mulai mengerjakan halaman dengan skema serta kontrak yang konsisten.
+**Kontrak historis belum final:** tim AI perlu menyatakan apakah membutuhkan semua postingan lama dengan statistik terkini, rentang tertentu, atau snapshot pada beberapa umur video. Histori model dapat mencakup seluruh video publik tersedia dari koneksi sendiri, bukan hanya subset tertaut untuk Analytics. Jangan mengirim parsial sebagai lengkap atau menganggap angka terkini menyediakan views harian masa lalu. Kebutuhan snapshot memerlukan keputusan penyimpanan baru sebelum implementasi, bukan diam-diam menambah tabel.
 
-| ID | Yang dikerjakan | PIC utama | Review/dukungan | Dianggap selesai ketika |
-| --- | --- | --- | --- | --- |
-| S1-01 | Buat repo Next.js App Router dengan JavaScript, satu package manager, dan panduan instalasi | Mada | Semua | Anggota lain bisa clone repo, instal paket, dan menjalankan aplikasi dari README |
-| S1-02 | Siapkan warna, font, dan jarak sesuai mockup. Buat kerangka berisi header, sidebar desktop, menu ponsel, dan area konten. Buat contoh tombol, input, dialog konfirmasi, dan label Draft/Terjadwal/Sudah Upload | Mada | Cleo | Ada satu halaman contoh yang memakai komponen bersama di desktop dan ponsel. Desain dan data tiap halaman fitur masuk Sprint 2 |
-| S1-03 | Siapkan proyek Supabase, `.env.example`, dan satu migration awal untuk lima tabel, relasi, index, RLS, dan baris `config` | Mada | Novan dan Cleo | Tim bisa membangun skema dari file SQL yang sama. Tabel siap dipakai untuk whitelist, profil, koneksi TikTok, Post beserta tautan dan prediksi, dan chat |
-| S1-04 | Hubungkan POST /api/auth/login ke Google OAuth Supabase; pasang dan aktifkan Before User Created Hook, siapkan callback PKCE dan RPC claim_whitelist_membership, logout, serta pembaruan sesi lewat Proxy | Mada | Novan | Akun Google baru dalam whitelist aktif bisa login dan logout; akun baru di luar whitelist ditolak sebelum insert auth.users. Callback mengklaim keanggotaan dengan sesi tanpa kunci berprivilege; login Google dan koneksi TikTok tetap terpisah |
-| S1-07 | Masukkan email admin pertama dan buat API untuk melihat, menambah, serta mencabut whitelist dengan RLS dari S1-03 | Mada | Novan | Admin bisa menambah anggota. User biasa ditolak ketika mencoba mengubah whitelist. Akses yang dicabut berhenti pada permintaan berikutnya |
-| S1-08 | Sepakati contoh request/response JSON, bentuk grup chat dan prediksi, validasi Zod, konversi `HH:MM:SS` ke detik, dan format error | Mada | Cleo dan Novan | Tim punya contoh data yang sama untuk mulai mengerjakan halaman dan menangani error |
-| S1-09 | Tulis kebutuhan data Calendar dan Analytics, seperti jadwal WIB, tanggal unggah, dan arti metrik kosong | Cleo | Novan dan Mada | Novan tahu field yang diteruskan langsung dari TikTok API ke Dashboard dan Analytics |
-| S1-10 | Siapkan Vault dan pola server untuk menyimpan serta membaca API key AI dan token TikTok | Mada | Novan | Novan bisa memakai pola tersebut pada Settings dan Accounts di Sprint 2. Respons ke browser hanya membawa informasi status, seperti `has_api_key` |
-| S1-11 | Cek kebutuhan izin TikTok dan minta kontrak input/output prediksi dari tim AI | Novan untuk TikTok, Mada untuk prediksi | Tim AI | Status izin dan kontrak yang tersedia tercatat. Data contoh ditandai jika layanan belum bisa dicoba |
-| S1-12 | Siapkan pemeriksaan build, lingkungan preview, dan callback Google untuk pengembangan serta preview | Mada | Novan | Tim bisa mencoba login dan membuka halaman terlindungi pada versi preview |
+Proses AI: satu permintaan awal dan maksimal 20 retry. Server mencatat jumlah, lease dan next_retry_at pada pesan assistant yang sama. Satu request menjalankan satu percobaan; browser menjadwalkan kelanjutan. Key salah/model tidak tersedia/kuota habis tidak diulang langsung; error yang layak mengikuti Retry-After/backoff. Batalkan menghentikan kelanjutan; tindakan simpan yang applied tetap tersimpan. Dashboard menampilkan error pemilik dari response_state/sync_state.
 
-**Gerbang akhir Sprint 1**
+## 6. Setup skema baru dan data lama
 
-- Ketiga anggota dapat setup dengan README/env example yang sama.
-- Uji akun Google baru yang masuk whitelist aktif dapat login dan logout; akun baru di luar whitelist ditolak oleh hook sebelum baris auth.users dibuat. Verifikasi hook terpasang dan aktif di dashboard, callback menukar PKCE serta memanggil RPC dengan sesi tanpa kunci berprivilege, dan anggota yang dicabut ditolak pada permintaan berikutnya, termasuk akses API/database langsung.
-- Migration berjalan berurutan dan setup awal berisi satu config dan email admin.
-- Akun dengan role user ditolak saat mencoba mengubah role atau whitelist melalui API maupun akses langsung ke database.
-- Skema database dan contoh request/response JSON sudah direview oleh anggota yang akan memakainya.
-- Kerangka navigasi dan contoh komponen tampilan siap dipakai di Sprint 2.
-- Sampel payload prediksi dan respons TikTok yang tersedia dicatat jelas. Jika izin belum ada, adapter mock diberi label untuk pengembangan.
+Kondisi yang disampaikan Mada: akun Supabase Auth sudah terisi dan satu Post percobaan. Disepakati **data aplikasi dapat dimulai kosong**, bukan migrasi mempertahankan histori lama.
 
-**Migration awal S1-03.** Salin [`20261110000100_nobnob_initial_schema.sql`](sql/20261110000100_nobnob_initial_schema.sql) ke `supabase/migrations/` di repo, atau jalankan sekali lewat SQL Editor pada proyek Supabase baru. File mengisi baris `config` awal. Untuk admin pertama, gunakan perintah pada komentar akhir file dengan email Google yang sebenarnya. Pastikan seluruh blok SQL Before User Created Hook dalam file terpasang, lalu aktifkan `public.hook_check_signup_whitelist` sebagai Before User Created Postgres Hook di dashboard Supabase. Pada S1-04, callback menukar kode PKCE dan memanggil `claim_whitelist_membership` dengan sesi pengguna; RPC memverifikasi identitas Google dan mengikat `auth_user_id` pada baris aktif tanpa kunci berprivilege. Admin menambah anggota melalui operasi yang memakai sesi pengguna, agar policy admin ikut diperiksa. Route Handler yang memakai kunci server untuk mutasi lain wajib memeriksa sesi dan akses aktif sebelum menulis.
+1. Mada memeriksa lingkungan dan data sebelum pelaksanaan. Pertahankan auth.users, identitas Google dan konfigurasi OAuth; tidak mereset proyek atau menghapus akun Auth.
+2. Post percobaan boleh dibuang saat setup baru. Pengosongan hanya objek aplikasi yang disepakati, bukan menghapus seluruh schema public atau objek layanan lain secara serampangan.
+3. Nonaktifkan hook whitelist di dashboard sebelum menguji pendaftar baru. Bersihkan policy/fungsi/grant lama sesuai dependensi; menghapus pemanggil callback saja tidak cukup.
+4. Siapkan SQL bootstrap baru untuk lima tabel target, RLS, indeks, grant dan fungsi rahasia terbatasi bila diperlukan. Tidak ada seed admin/config global. Akun Auth lama mendapat profil idempoten saat login berikutnya lalu onboarding.
+5. Uji dua identitas sebelum penerapan bersama. Mada mencatat versi SQL, urutan konfigurasi dan prosedur pemulihan hasil setup.
 
-Aturan baca migration memakai **riwayat chat pribadi** sebagai default awal. Kolom rahasia dan referensi Vault hanya dapat dibaca dari server. Pengisian rahasia, konfigurasi Google OAuth, dan integrasi Next.js tetap menjadi pekerjaan Sprint 1 berikutnya.
+`sql/20261110000100_nobnob_initial_schema.sql` dan `sql/posts_member_mutations.sql` tetap skema lama. **Jangan menjalankannya sebagai skema target publik.** Migrasi baru tersedia di [20261120000100_nobnob_public_access_migration.sql](sql/20261120000100_nobnob_public_access_migration.sql); petunjuk ada di [sql/README.md](sql/README.md). File ini mengubah tabel legacy setelah mengosongkan data aplikasi yang disepakati, bukan bootstrap database kosong. Preflight menolak lebih dari satu Post, koneksi TikTok/chat yang sudah ada, atau reference secret AI pada config. Migration lama tidak ditimpa. SQL baru diuji di PostgreSQL lokal, belum diterapkan pada Supabase. Hook dinonaktifkan manual dan auth publik/onboarding tetap tugas implementasi terpisah.
 
-### Sprint 2 — Pengerjaan halaman dan integrasi
+## 7. Dua sprint dan keluaran tugas
 
-**Tujuan.** Semua halaman terhubung dalam satu alur dan memakai data Supabase bersama.
+Tetap dua sprint. ID lama dipertahankan untuk penelusuran board; tugas whitelist diganti kebutuhan publik. Daftar ini adalah target hasil revisi, **bukan klaim tugas lama otomatis selesai atau seluruh pekerjaan dimulai ulang**. Sesuaikan status board dengan kode nyata. Deadline ditentukan tim.
 
-#### Pekerjaan Mada
+### Sprint 1 — Fondasi publik dan isolasi pengguna
 
-| ID | Yang dikerjakan | Dianggap selesai ketika |
+| ID | Pekerjaan | PIC/review | Keluaran yang dikumpulkan dan kriteria selesai |
+| --- | --- | --- | --- |
+| S1-01 | Pertahankan setup repo Next.js JavaScript dan panduan clone/env | Mada; semua review | README/env example yang dapat diikuti anggota, tanpa membuat repo baru |
+| S1-02 | Token tema, shell/sidebar responsif dan kontrol bersama sesuai mockup | Mada; Cleo review | Komponen dipakai pada halaman nyata desktop/HP; tidak menambah halaman demo |
+| S1-03 | Supabase dan SQL skema publik kosong: lima tabel, indeks, grant, RLS | Mada; Novan/Cleo review | SQL baru dan catatan setup; uji dua pemilik; tanpa singleton global/seed admin; Auth lama tetap ada |
+| S1-04 | Login Google publik, callback idempoten, logout dan refresh sesi | Mada; Novan review | Pendaftar baru tanpa whitelist masuk; pengguna Auth lama mendapat profil; hook/RPC lama bukan syarat |
+| S1-05 | Onboarding nama/deskripsi, GET /api/me, POST /api/onboarding | Mada; Novan mendukung | Config satu kali, request ulang aman, pemilik dari sesi; Settings memakai config sama |
+| S1-06 | Guard pemilik dan service/cache dasar | Mada | Guard halaman/API, query key per pengguna, ID pemilik palsu ditolak, logout membersihkan cache |
+| S1-07 | Uji isolasi API/database, menggantikan tugas admin/whitelist | Mada; Novan/Cleo review | Bukti A tidak membaca/mengubah/menghapus data B, termasuk manipulasi pemilik dan kolom rahasia |
+| S1-08 | Kontrak API/Zod, Post, WIB/durasi, percakapan dan prediksi | Mada bersama semua | Contoh request/response/error dan kebutuhan histori tim AI; status tersedia/belum final jelas |
+| S1-09 | Kontrak data Calendar/Analytics per pemilik | Cleo; Novan/Mada review | Field, filter tanggal unggah, arti partial/null, fungsi ringkasan Dashboard disepakati |
+| S1-10 | Pola Vault per pemilik tanpa service_role | Mada; Novan mendukung | Operasi/grant key dan token terbatasi diuji; browser hanya status key, bukan secret/reference |
+| S1-11 | Validasi sandbox TikTok, scope/field dan kontrak model | Novan untuk TikTok, Mada untuk AI | Bukti data nyata sandbox dan keterbatasan izin/field; foto/saves/approval tidak diasumsikan |
+| S1-12 | Website publik, legal, konfigurasi deployment dan preview | Mada; Novan mendukung | URL publik tanpa login, kontak legal lengkap sebelum review, callback sesuai domain, lint/build/auth preview lulus |
+
+**Gerbang Sprint 1:** dua akun Google independen dapat mendaftar dan onboarding tanpa persetujuan/seed; tidak ada kebocoran data/cache; tidak perlu service_role; skema dan kontrak direview; data uji dibedakan dari produksi. Terms/Privacy dan website publik tidak otomatis memenuhi seluruh review TikTok.
+
+### Sprint 2 — Halaman dan integrasi per pengguna
+
+#### Mada
+
+| ID | Pekerjaan | Keluaran yang dikumpulkan dan kriteria selesai |
 | --- | --- | --- |
-| S2-M01 | Buat daftar, detail, dan form Posts beserta API buat, ubah, dan hapus. Tambahkan cari judul, filter status, dan input durasi `HH:MM:SS` | Pengguna bisa menyimpan dan mengubah Post. Form mempertahankan isian ketika input ditolak |
-| S2-M02 | Buat aturan penyimpanan jadwal dan status yang dipakai Posts, Calendar, dan Accounts. Pakai hasil verifikasi video dari Novan | Ubah jadwal terlihat di kedua halaman. Video yang valid mengubah Post menjadi Sudah Upload. Tautan ganda ditolak |
-| S2-M03 | Integrasikan prediksi melalui modal Buat Post dan tool AI Studio. Simpan hasil yang cocok di `posts.prediction` saat pembuatan | Modal dan chat menampilkan kategori atau status data kurang/gagal. Detail Post menampilkan hasil tersimpan dan penanda hasil lama bila input berubah |
-| S2-M04 | Buat chat dan riwayat AI Studio. Kirim profil dan arahan konten dari Settings sebagai konteks. Tangani retry dan pembatalan sesuai SRS | Percakapan bisa dibuka kembali. Status menunggu, gagal, dan coba ulang terlihat jelas |
-| S2-M05 | Tampilkan usulan Post dari AI, minta persetujuan atas isinya, lalu simpan lewat layanan Posts | Pengguna bisa menemukan Draft atau Post Terjadwal hasil chat di halaman Posts. Klik ulang tidak membuat Post ganda |
-| S2-M06 | Buat Dashboard yang menampilkan jumlah tiap status, jadwal terdekat, jadwal terlewat, statistik dari Cleo, dan error AI | Ringkasan berubah setelah Post atau statistik diperbarui. Tampilan menjelaskan saat data TikTok belum tersedia |
+| S2-M01 | Sesuaikan CRUD Posts yang sudah ada ke pemilik sesi | List/detail/modal/edit/cari/filter/pagination bekerja; tanpa akses lintas akun; aturan form/status tetap |
+| S2-M02 | Jadwal, status dan penautan dengan resolver akun sendiri | Calendar/Posts konsisten, konflik video per pemilik, impor Accounts atomik |
+| S2-M03 | Prediksi dari modal/tool AI dengan histori sendiri | Hasil/data kurang/error jelas, hasil tersimpan cocok input, tidak memakai histori pengguna lain |
+| S2-M04 | Chat/riwayat pribadi dan konfigurasi AI pemilik | Konteks usaha, kirim, retry/cancel terisolasi; key tidak bocor |
+| S2-M05 | Simpan usulan Post setelah persetujuan chat | Post milik pemohon muncul pada Posts/Calendar; request ulang tidak menggandakan |
+| S2-M06 | Dashboard pribadi dan error aktif | Jumlah status, jadwal terdekat/terlewat, ringkasan Cleo/error hanya milik sendiri; data belum tersedia dijelaskan |
 
-#### Pekerjaan Cleo
+#### Cleo
 
-| ID | Yang dikerjakan | Dianggap selesai ketika |
+| ID | Pekerjaan | Keluaran yang dikumpulkan dan kriteria selesai |
 | --- | --- | --- |
-| S2-C01 | Buat tampilan bulan dan agenda dari jadwal Posts dalam WIB. Buka detail dan ubah jadwal melalui API Posts Mada | Post yang dijadwalkan muncul di tanggal yang tepat. Perubahan jadwal tersimpan dan terlihat di Posts |
-| S2-C02 | Ambil metrik terkini dari TikTok API untuk setiap video yang sudah ditautkan dan hitung total views, likes, komentar, dan shares | Total mencakup video ditautkan saja dan sesuai dengan detail video yang dihitung |
-| S2-C03 | Buat filter tanggal unggah 7 hari, 30 hari, dan rentang khusus, serta daftar konten teratas | Total terkini dihitung hanya untuk video yang diunggah dalam rentang pilihan |
-| S2-C04 | Tampilkan kondisi belum ada video tertaut, hasil sebagian, dan pembaruan gagal | Pengguna tahu apakah angka tersedia dan kapan data terakhir diperbarui |
-| S2-C05 | Serahkan fungsi hitung ringkasan statistik ke Mada untuk Dashboard | Dashboard dan Analytics memberi total yang sama untuk data video yang sama |
+| S2-C01 | Calendar bulan/agenda dari Posts sendiri dalam WIB | Detail/perubahan jadwal memakai API Mada, tanpa jadwal pengguna lain |
+| S2-C02 | Agregasi metrik terkini konten tertaut sendiri | Total views/likes/komentar/shares sesuai subset tertaut yang berhasil dibaca |
+| S2-C03 | Filter 7/30 hari/rentang khusus dan sorotan konten | Filter tanggal unggah; tidak mengarang pertumbuhan harian |
+| S2-C04 | Kondisi kosong, belum terhubung, partial/gagal | Cakupan dan waktu pengambilan jelas; nilai tidak tersedia bukan nol |
+| S2-C05 | Fungsi ringkasan untuk Dashboard | Agregat sama untuk input/pemilik sama, cache terisolasi, tidak mengambil penuh berulang |
 
-#### Pekerjaan Novan
+#### Novan
 
-| ID | Yang dikerjakan | Dianggap selesai ketika |
+| ID | Pekerjaan | Keluaran yang dikumpulkan dan kriteria selesai |
 | --- | --- | --- |
-| S2-N01 | Buat Settings untuk nama usaha, deskripsi, satu kolom `preference`, serta UI daftar/tambah/cabut whitelist. Hubungkan UI whitelist ke API Mada | Pengguna yang diizinkan bisa menyimpan pengaturan. Admin bisa mengatur akses lewat Settings |
-| S2-N02 | Buat form endpoint, model, dan API key AI. Buat Tes Koneksi dari server dan simpan key memakai Vault yang disiapkan Mada | Hasil tes terlihat di Settings. UI hanya menerima status `has_api_key`. AI Studio bisa membaca konfigurasi tersimpan lewat server |
-| S2-N03 | Buat Hubungkan TikTok, tangani callback dan pembaruan token, lalu sediakan Hubungkan ulang dan Putuskan koneksi | Accounts menampilkan status yang tepat setelah koneksi berhasil, izin dibatalkan, atau sesi perlu diperbarui |
-| S2-N04 | Tampilkan daftar/detail langsung dari TikTok API. Cocokkan ID video dengan ID pada URL di Posts untuk label Ditautkan/Belum ditautkan. Verifikasi link atau ID video dari akun terhubung, lalu buka modal Judul dan Konsep/Script dan panggil API impor Mada | Post baru Sudah Upload muncul dengan hashtag caption dan tanggal unggah TikTok |
-| S2-N05 | Ambil data saat workspace dibuka atau pengguna memilih Sinkronkan Sekarang. Teruskan daftar, detail, dan statistik terkini dari API. Lanjutkan hasil per halaman tanpa menjalankan proses ganda | Cleo bisa membaca metadata dan respons statistik terkini. Jika sebagian pengambilan gagal, UI memberi label cakupan hasil |
+| S2-N01 | Settings nama/deskripsi/preference usaha sendiri | Baca/simpan hanya config pemilik, tanpa UI whitelist/role |
+| S2-N02 | Endpoint/model/key AI per pengguna | Tes server/Vault per pemilik, key tersamarkan, validasi tujuan endpoint |
+| S2-N03 | OAuth/refresh/reconnect/disconnect TikTok sendiri | State terikat pemilik, satu koneksi, konflik akun ditangani, token aman |
+| S2-N04 | Daftar/detail akun sendiri dan modal tautkan | Cocokkan label tertaut/belum dengan Posts sendiri; modal judul/content memakai API impor Mada |
+| S2-N05 | Sinkronisasi sesuai kebutuhan, pagination/progres | Data diteruskan ke Cleo/Mada, tidak ada proses ganda per pemilik, partial/error jelas, pengguna lain tidak terpengaruh |
 
-### 6.1 Urutan internal Sprint 2
+### 7.1 Urutan internal dan dependensi
 
 | Tahap | Mada | Cleo | Novan |
 | --- | --- | --- | --- |
-| Awal | Form Posts dan API simpan | Calendar membaca contoh data Posts, lalu siapkan cara hitung Analytics | Settings dan koneksi OAuth TikTok |
-| Tengah | Link video, prediksi, AI chat | Analytics dengan total terkini dan filter tanggal unggah | Resolver video, daftar, sinkronisasi dan Vault |
-| Akhir | Dashboard, tindakan AI dan integrasi | Validasi agregat dan responsif | Penautan UI, error dan koneksi ulang |
-| Integrasi bersama | Auth, alur manual, dan AI | Calendar–Posts–Analytics | Settings–Accounts, termasuk UI whitelist |
+| Awal Sprint 2 | Adaptasi CRUD dan API jadwal | Calendar data terisolasi | Settings dan OAuth TikTok sendiri |
+| Tengah | Link/impor, AI dan prediksi | Analytics dan agregat | Resolver, daftar/detail, token/pagination |
+| Akhir | Dashboard dan tindakan AI | Konsistensi dan responsif | Error/reconnect/sinkronisasi lintas halaman |
+| Integrasi | Daftar → onboarding → Posts/AI | Calendar → Posts → Analytics | Settings → Accounts → impor Post |
 
-Tahapan ini berada dalam Sprint 2 yang sama. Pengerjaan UI dapat berjalan dengan fixture berkontrak saat data eksternal belum tersedia. Saat integrasi akhir, data mock tidak ditampilkan sebagai data TikTok nyata.
+Auth/config/pemilik Mada wajib siap sebelum integrasi halaman. Resolver/metadata Novan dibutuhkan Posts dan statistik Cleo; agregat Cleo dipakai Dashboard Mada. Kontrak tim AI harus final sebelum S2-M03 dianggap selesai. Fixture boleh saat pengembangan, tetapi tidak disajikan sebagai integrasi nyata pada pengujian akhir/pengajuan.
 
-### 6.2 Dependensi yang harus terlihat di board
+## 8. Pengujian dan penerimaan
 
-| Yang dibutuhkan | Penyedia | Pemakai | Kapan harus siap |
-| --- | --- | --- | --- |
-| Skema Supabase, Auth, pemeriksaan akses, dan contoh data | Mada | Novan, Cleo | Akhir Sprint 1 |
-| Endpoint pengelolaan whitelist | Mada | Novan | Akhir Sprint 1 |
-| Bentuk data Post dan API untuk menyimpan perubahan jadwal/status | Mada | Cleo, Novan | Kontrak Sprint 1, implementasi awal Sprint 2 |
-| Profil/config AI | Novan | Mada | Awal Sprint 2 |
-| Verifikasi video dan metadata | Novan | Mada | Tengah Sprint 2 |
-| Respons statistik TikTok terkini dan status pengambilan | Novan | Cleo | Tengah Sprint 2 |
-| Helper agregasi | Cleo | Mada | Sebelum Dashboard final |
-| Kontrak layanan prediksi | Tim AI, dikoordinasikan Mada | Mada | Diminta Sprint 1, integrasi Sprint 2 |
+- **Daftar publik:** Google baru tanpa seed/whitelist berhasil. Callback ulang tidak menggandakan profil. Akun Auth lama tanpa profil menjalani onboarding; kegagalan callback/database tidak membuka akses.
+- **Onboarding:** nama wajib trim, deskripsi opsional; permintaan paralel/ulang tetap satu config. Pengguna tidak memilih pemilik melalui body.
+- **Dua pengguna:** data config/koneksi/Posts/chat A dan B benar-benar terpisah pada API dan akses database langsung. ID objek B atau pengubahan user_id ditolak. UPDATE memiliki USING/WITH CHECK. Secret B tidak dapat dibaca/dipakai A.
+- **Sesi/cache:** logout dan login akun lain tidak menampilkan data/error sebelumnya. Query key, status sinkronisasi, prompt/tool/model terisolasi. Tanpa sesi ditolak.
+- **Posts:** CRUD bertahan setelah reload; pagination 20, cari/filter, HH:MM:SS, hashtag unik, WIB/UTC, status, jadwal lampau, konflik update, konfirmasi hapus/form belum tersimpan bekerja.
+- **TikTok:** state salah, callback ulang, izin ditolak, token kedaluwarsa/refresh gagal/disconnect dan konflik koneksi ditangani. Pagination menghimpun data yang tersedia; partial bukan complete. Bukti sandbox bukan approval produksi.
+- **AI/prediksi:** input/histori/key milik sendiri; error/null/partial eksplisit, retry dibatasi, confirm idempoten, hasil lama ditandai. Histori yang tidak memenuhi kontrak tidak diam-diam dipakai.
+- **UI/publikasi:** desktop/HP, loading/kosong/gagal, halaman publik/legal tanpa sesi dan alur daftar nyata diverifikasi. Lint/build, tes service/RLS dan browser relevan lulus sebelum PR.
 
-### 6.3 Gerbang akhir Sprint 2
+Ini kriteria implementasi berikutnya. Verifikasi revisi dokumen terbatas pada konsistensi arsitektur, ERD, API dan tugas; tidak menyatakan migrasi atau pengujian multi-pengguna sudah berjalan.
 
-- Login sampai penautan dan pembacaan Analytics berjalan pada satu usaha.
-- Buat Post manual, simpan Draft, jadwalkan, ubah jadwal dari Calendar, dan konfirmasi video tervalidasi.
-- Semua video tersedia di Accounts, hanya video ditautkan dihitung dalam Analytics/Dashboard.
-- Statistik terkini diminta saat membuka workspace. Kegagalan parsial ditandai dan angka tidak tersedia tetap kosong.
-- AI menyimpan setelah persetujuan, dan retry tidak menggandakan Post.
-- Prediksi menampilkan hasil yang disediakan tim AI, dengan status data kurang atau gagal yang jelas.
-- Semua PIC menyelesaikan tampilan mobile, loading, kosong, error, dan pemeriksaan alur fiturnya.
-- Endpoint rahasia dan data usaha tidak dapat diakses akun di luar whitelist.
-- Review bersama mitra dilakukan dengan membedakan integrasi nyata dan simulasi yang masih menunggu akses eksternal.
-
-Daftar di atas merupakan keluaran kerja sprint. Rencana test case formal tetap dapat dibahas terpisah sesuai SRS.
-
-## 7. Cara kerja tim
+## 9. Cara kerja tim
 
 ### Git dan branching
 
-- Dilarang push langsung ke `main` atau `staging`. Penggabungan kode dilakukan lewat Pull Request (PR) di GitHub.
-- Setiap anggota bekerja di branch masing-masing: `dev-mada`, `dev-cleo`, dan `dev-novan`.
-- Sebelum mulai mengerjakan tugas, pastikan sudah berada di branch sendiri, lalu jalankan `git pull origin staging`.
-- Commit dan push perubahan ke branch sendiri. Buka satu PR ke `staging` untuk setiap tugas sprint yang sudah selesai dan diuji, misalnya S1-03. PR bisa dibuka begitu tugas siap.
-- Beberapa tugas boleh digabung dalam satu PR jika saling bergantung dan perlu diuji bersama.
-- Sebelum membuka PR, ambil perubahan terbaru dari `staging` dan uji ulang. Cantumkan kode tugas dan hasil pengujian di deskripsi PR, lalu minta satu anggota lain untuk review sebelum merge.
-- Di akhir sprint, tim menguji hasil integrasi bersama di `staging`.
+- Dilarang push langsung ke main/staging. Penggabungan lewat PR GitHub.
+- Bekerja pada dev-mada, dev-cleo atau dev-novan. Sebelum ngoding, pastikan branch sendiri dan `git pull origin staging`.
+- Commit/push ke branch sendiri oleh anggota. Satu PR ke staging per tugas sprint yang selesai/diuji, misalnya S1-03; tugas saling bergantung boleh digabung.
+- Sebelum PR: ambil staging terbaru, uji ulang, cantumkan kode tugas/perubahan/hasil, minta minimal satu review anggota lain. Integrasi bersama di akhir sprint.
 
-### Database dan Supabase
+### Database dan review
 
-- Mada memegang skema database NobNob. Koordinasikan kebutuhan perubahan tabel, kolom, relasi, dan RLS dengan Mada agar tercatat dalam migrasi SQL.
-- Cabut akses pengguna dengan menonaktifkan entri whitelist. Penghapusan Post mengikuti aturan fitur Posts.
-- Simpan kredensial di lingkungan lokal atau penyedia deployment. Jangan commit file `.env`, API key, atau token. Gunakan `.env.example` untuk nama variabel dan nilai contoh.
+- Mada mengelola skema/Auth/RLS/SQL. Anggota lain mengajukan kebutuhan; tidak mengubah struktur bersama tanpa koordinasi.
+- Migration yang dipakai bersama tidak ditimpa. SQL baru/prosedur data aplikasi kosong disiapkan dan diterapkan Mada pada tahap implementasi.
+- Tidak ada whitelist/role aplikasi pada target. Hapus Post mengikuti fitur Posts; penghapusan akun otomatis bukan tambahan tersirat perombakan.
+- Jangan commit env, API key atau token; env example berisi placeholder. Tidak menambah service_role. Log tidak memuat cookie/token/secret atau data lintas pengguna.
+- Review kontrak komponen, Zod, response dan query key oleh konsumennya. Mada mereview kepemilikan/transaksi, Cleo agregat, Novan integrasi TikTok.
+- Alat AI bebas per developer; Graphify opsional untuk tim dan output lokal diabaikan Git. Asisten tidak melakukan commit/push otomatis.
 
-### Review dan alat kerja
+## 10. Keputusan lanjutan dan penyelarasan
 
-- Setiap anggota bebas memilih alat kerja dan AI. Graphify bersifat opsional. Jika dipakai, hasil lokal di `graphify-out/` diabaikan Git.
-- Mada mengelola Auth, RLS, dan migration serta mereview perubahan data Post yang dipakai Calendar dan Accounts. Cleo mereview query statistik. Novan mereview kebutuhan data Settings dan Accounts serta menangani token TikTok.
-- Migration yang sudah dipakai bersama tidak diedit ulang. Perubahan skema dibuat lewat migration baru.
-- File komponen umum, schema bersama, dan query key direview sebelum mengubah kontrak konsumennya.
-- Mutasi Post menginvalidasi query Posts, Calendar, dan Dashboard. Penautan/hapus menginvalidasi Accounts serta Analytics. Sinkronisasi memperbarui hasil TikTok API pada sesi tampilan.
-- Merge ke branch utama harus dapat dibangun. Secret tidak dimasukkan ke repo atau data seed.
+**Sudah final:** pendaftaran publik Google; satu pengguna satu usaha; tanpa anggota/role/whitelist; lima tabel dengan pemilik; tanpa service_role; PIC dan dua sprint tetap; data aplikasi boleh kosong sementara akun Auth dipertahankan.
 
-## 8. Keputusan review yang masih diperlukan
+Hal yang masih divalidasi sebelum implementasi fitur terkait/produksi:
 
-1. Menyetujui library pendukung dan pembagian tugas fondasi yang diusulkan.
-2. Menentukan durasi nyata Sprint 1 dan Sprint 2 sesuai deadline tim.
-3. Menentukan apakah riwayat chat antaranggota dibaca bersama atau pribadi, serta tindakan Chat baru/hapus.
-4. Menutup kontrak hasil prediksi dan akses TikTok/hashtag.
-5. Memilih hosting yang memenuhi kemampuan server, batas gratis, dan ketentuan penggunaan mitra.
+1. Kontrak histori/output model, kelengkapan video dan perlakuan data kurang. Snapshot harian membutuhkan keputusan penyimpanan baru terlebih dahulu.
+2. Produk/scope/field TikTok, foto/metrik, serta persetujuan produksi. Publik tidak berarti pasti lolos review.
+3. Hosting/kuota gratis pengguna umum, kebijakan provider AI, serta deadline nyata tim.
+4. Kontak pengelola serta Terms/Privacy sesuai auth publik dan integrasi yang benar-benar aktif. Halaman legal saat ini masih mencerminkan whitelist; diperbarui bersama implementasi publik, bukan mengklaim sekarang sudah berubah.
+5. SRS/mockup lama perlu revisi terpisah. Dokumen teknis ini menjadi acuan perubahan arsitektur; SRS/mockup tidak otomatis diperbarui oleh edit ini.
 
-Migration awal tersedia sebagai file SQL untuk diterapkan di proyek Supabase pada S1-03.
-
-### Integrasi Prediksi Jangkauan
-
-- Modal Buat Post mengirim input calon Post. AI Studio melengkapi input melalui chat dan memanggil service prediksi yang sama. Kedua alur bersifat opsional.
-- Layanan memakai keluaran model tim AI dan histori akun pada periode yang sebanding untuk menentukan Potensi Melonjak, Potensi Stabil, atau Potensi Terbatas. Respons membedakan hasil tersedia, data belum cukup, dan gagal.
-- Simpan hasil di `posts.prediction` pada pembuatan Post jika input masih cocok. Backend memvalidasi keterkaitan hasil dengan input dan akun. Setelah input Post berubah, tampilkan penanda hasil lama.
+Sumber: [TikTok App Review Guidelines](https://developers.tiktok.com/docs/en/app-review-guidelines). Website publik berfungsi, legal aktif, serta demo integrasi sandbox tetap disiapkan. Pengajuan menjelaskan perilaku produk sebenarnya; layanan internal satu perusahaan tidak memenuhi cakupan yang disampaikan support.
