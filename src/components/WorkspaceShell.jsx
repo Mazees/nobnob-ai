@@ -50,6 +50,7 @@ const sections = [
   },
   {
     label: "AI Studio",
+    href: "/dashboard/ai-studio",
     icon: (
       <Icon>
         <path d="M4 4h16v12H9l-5 4V4z" />
@@ -83,7 +84,7 @@ function Icon({ children, className = "size-[18px]" }) {
   );
 }
 
-function Sidebar({ active, close, user, business }) {
+function Sidebar({ active, close, user, business, collapsed = false }) {
   const itemStyle =
     "flex min-h-12 items-center gap-[11px] rounded-control px-[11px] text-[15px]";
   return (
@@ -94,8 +95,14 @@ function Sidebar({ active, close, user, business }) {
           onClick={close}
           className="flex items-center gap-[11px] font-primary text-[26px] font-bold tracking-tight"
         >
-          <span>
-            Nob<span className="text-primary">Nob</span>
+          <span aria-label="NobNob">
+            {collapsed ? (
+              <span className="text-primary">N</span>
+            ) : (
+              <>
+                Nob<span className="text-primary">Nob</span>
+              </>
+            )}
           </span>
         </Link>
         {close && (
@@ -113,7 +120,9 @@ function Sidebar({ active, close, user, business }) {
         )}
       </div>
       <nav aria-label="Navigasi utama">
-        <p className="mb-[7px] px-[11px] text-[11px] font-bold text-muted">
+        <p
+          className={`${collapsed ? "sr-only" : "mb-[7px] px-[11px] text-[11px] font-bold text-muted"}`}
+        >
           Ruang kerja
         </p>
         <ul className="grid gap-[5px]">
@@ -121,6 +130,7 @@ function Sidebar({ active, close, user, business }) {
             <li key={label}>
               {href ? (
                 <Link
+                  title={collapsed ? label : undefined}
                   href={href}
                   onClick={close}
                   aria-current={
@@ -132,15 +142,20 @@ function Sidebar({ active, close, user, business }) {
                   className={`${itemStyle} text-sidebar-foreground hover:bg-accent aria-[current=page]:bg-sidebar-active aria-[current=page]:font-bold aria-[current=page]:text-sidebar-active-foreground`}
                 >
                   {icon}
-                  {label}
+                  <span className={collapsed ? "sr-only" : undefined}>
+                    {label}
+                  </span>
                 </Link>
               ) : (
                 <span
+                  title={collapsed ? label : undefined}
                   aria-disabled="true"
                   className={`${itemStyle} text-sidebar-foreground`}
                 >
                   {icon}
-                  {label}
+                  <span className={collapsed ? "sr-only" : undefined}>
+                    {label}
+                  </span>
                 </span>
               )}
             </li>
@@ -148,9 +163,15 @@ function Sidebar({ active, close, user, business }) {
         </ul>
       </nav>
       <div className="mt-auto pt-[15px]">
-        <div className="flex items-center gap-[9px] rounded-[9px] border border-sidebar-border bg-sidebar-surface p-[11px]">
+        <div
+          className={
+            collapsed
+              ? "flex justify-center"
+              : "flex items-center gap-[9px] rounded-[9px] border border-sidebar-border bg-sidebar-surface p-[11px]"
+          }
+        >
           <Avatar />
-          <div className="min-w-0 wrap-break-word">
+          <div className={collapsed ? "hidden" : "min-w-0 wrap-break-word"}>
             <p className="text-xs font-bold">{business.name}</p>
             <p className="text-[11px] text-muted">{user.email}</p>
           </div>
@@ -159,7 +180,7 @@ function Sidebar({ active, close, user, business }) {
           <Icon>
             <path d="M10 4H4v16h6m1-8h10m-4-4l4 4-4 4" />
           </Icon>
-          Keluar
+          <span className={collapsed ? "sr-only" : undefined}>Keluar</span>
         </LogoutButton>
       </div>
     </>
@@ -179,6 +200,9 @@ function Avatar({ header = false }) {
 
 export function WorkspaceShell({ children, user, business }) {
   const pathname = usePathname();
+  const isAiStudio =
+    pathname === "/dashboard/ai-studio" ||
+    pathname.startsWith("/dashboard/ai-studio/");
   const drawer = useRef(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const current = sections.find(
@@ -198,15 +222,24 @@ export function WorkspaceShell({ children, user, business }) {
   }, []);
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[1600px] min-[761px]:grid min-[761px]:grid-cols-[clamp(190px,18vw,270px)_minmax(0,1fr)] min-[761px]:gap-[20px] min-[761px]:px-[17px] min-[761px]:py-5 min-[1061px]:gap-[clamp(22px,3vw,46px)] min-[1061px]:px-6">
+    <div
+      className={`${isAiStudio ? "min-[761px]:grid-cols-[68px_minmax(0,1fr)]! min-[761px]:gap-3! min-[1061px]:gap-3!" : ""} mx-auto min-h-dvh max-w-[1600px] min-[761px]:grid min-[761px]:grid-cols-[clamp(190px,18vw,270px)_minmax(0,1fr)] min-[761px]:gap-[20px] min-[761px]:px-[17px] min-[761px]:py-5 min-[1061px]:gap-[clamp(22px,3vw,46px)] min-[1061px]:px-6`}
+    >
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:rounded-control focus:bg-surface focus:p-2"
       >
         Ke konten utama
       </a>
-      <aside className="sticky top-5 hidden h-[calc(100dvh-40px)] flex-col overflow-auto rounded-card bg-sidebar px-[13px] pt-[29px] pb-[15px] min-[761px]:flex min-[1061px]:px-[23px]">
-        <Sidebar active={pathname} user={user} business={business} />
+      <aside
+        className={`${isAiStudio ? "min-[761px]:px-2!" : ""} sticky top-5 hidden h-[calc(100dvh-40px)] flex-col overflow-auto rounded-card bg-sidebar px-[13px] pt-[29px] pb-[15px] min-[761px]:flex min-[1061px]:px-[23px]`}
+      >
+        <Sidebar
+          active={pathname}
+          user={user}
+          business={business}
+          collapsed={isAiStudio}
+        />
       </aside>
       <dialog
         id="workspace-navigation"
@@ -228,7 +261,9 @@ export function WorkspaceShell({ children, user, business }) {
         </div>
       </dialog>
       <div className="min-w-0">
-        <header className="flex h-[54px] items-center justify-between gap-2 border-b border-border px-3 min-[761px]:h-11 min-[761px]:border-0 min-[761px]:px-0">
+        <header
+          className={`${isAiStudio ? "min-[761px]:hidden!" : ""} flex h-[54px] items-center justify-between gap-2 border-b border-border px-3 min-[761px]:h-11 min-[761px]:border-0 min-[761px]:px-0`}
+        >
           <div className="flex items-center gap-2 text-[13px]">
             <button
               type="button"
@@ -258,7 +293,11 @@ export function WorkspaceShell({ children, user, business }) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="px-[14px] pt-[15px] pb-7 min-[761px]:px-0 min-[761px]:pt-0"
+          className={
+            isAiStudio
+              ? "min-w-0"
+              : "px-[14px] pt-[15px] pb-7 min-[761px]:px-0 min-[761px]:pt-0"
+          }
         >
           {children}
         </main>

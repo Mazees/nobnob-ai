@@ -1,0 +1,582 @@
+"use client";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useWorkspace } from "@/components/WorkspaceQueryProvider";
+import { aiRequest } from "./aiApi";
+import { uuidSchema, sendMessageSchema } from "./aiSchema";
+import RenameConversation from "./RenameConversation";
+
+function Icon({ children, className = "size-5" }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+const starters = [
+  {
+    title: "Cari ide konten",
+    description: "Temukan sudut cerita baru untuk usahamu.",
+    prompt: "Bantu aku mencari ide konten untuk usahaku.",
+    color: "bg-sky-soft",
+    path: "M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0c-1 .7-1 2-1 2H9s0-1.3-1-2Z",
+  },
+  {
+    title: "Susun script",
+    description: "Dari ide sederhana jadi cerita yang utuh.",
+    prompt: "Bantu aku menyusun konsep dan script video.",
+    color: "bg-accent",
+    path: "M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h5",
+  },
+  {
+    title: "Tulis caption",
+    description: "Lengkapi konten dengan kata yang pas.",
+    prompt: "Bantu aku membuat caption dan hashtag untuk kontenku.",
+    color: "bg-warning-soft",
+    path: "M5 5h14v11H9l-4 4V5ZM9 9h6m-6 3h4",
+  },
+  {
+    title: "Kembangkan ide",
+    description: "Olah ide yang sudah ada menjadi lebih menarik.",
+    prompt: "Aku punya ide konten. Bantu aku mengembangkannya.",
+    color: "bg-success-soft",
+    path: "m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z",
+  },
+];
+
+export default function AiStudio() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const activeId = params.get("conversation") || null;
+  const validId = !activeId || uuidSchema.safeParse(activeId).success;
+  const { queryKeys } = useWorkspace();
+  const client = useQueryClient();
+  const [drafts, setDrafts] = useState({});
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [rename, setRename] = useState(null);
+  const [sendError, setSendError] = useState("");
+  const [savingState, setSavingState] = useState(false);
+  const composer = useRef(null);
+  const scroll = useRef(null);
+  const scrollState = useRef({ id: null, last: null, prepend: null });
+  const attempts = useRef({});
+  const saving = useRef(false);
+  const key = activeId || "new";
+  const draft = drafts[key] || "";
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const conversations = useInfiniteQuery({
+    queryKey: queryKeys.aiConversations(query),
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      aiRequest(
+        `?${new URLSearchParams({ q: query, page: String(pageParam) })}`,
+        { signal },
+      ),
+    getNextPageParam: (last) =>
+      last.meta.hasMore ? last.meta.page + 1 : undefined,
+  });
+  const history = useInfiniteQuery({
+    queryKey: queryKeys.aiMessages(activeId),
+    enabled: !!activeId && validId,
+    initialPageParam: null,
+    queryFn: ({ pageParam, signal }) =>
+      aiRequest(
+        `/${activeId}/messages${pageParam ? `?${new URLSearchParams(pageParam)}` : ""}`,
+        { signal },
+      ),
+    getNextPageParam: (last) => last.meta.nextCursor || undefined,
+  });
+  const sendMutation = useMutation({
+    mutationFn: ({ id, messageId, content, create }) =>
+      aiRequest(create ? "" : `/${id}/messages`, {
+        method: "POST",
+        body: create
+          ? { id, message_id: messageId, content }
+          : { id: messageId, content },
+      }),
+    retry: false,
+  });
+  const renameMutation = useMutation({
+    mutationFn: ({ id, title }) =>
+      aiRequest(`/${id}`, { method: "PATCH", body: { title } }),
+    retry: false,
+  });
+  const busy = savingState || sendMutation.isPending;
+  const sessions = [
+    ...new Map(
+      (conversations.data?.pages.flatMap((page) => page.data) || []).map(
+        (item) => [item.id, item],
+      ),
+    ).values(),
+  ];
+  const active = history.data?.pages[0]?.data.conversation;
+  const messages = [
+    ...new Map(
+      (
+        history.data?.pages
+          .toReversed()
+          .flatMap((page) => page.data.messages) || []
+      ).map((item) => [item.id, item]),
+    ).values(),
+  ];
+  const lastId = messages.at(-1)?.id;
+  useLayoutEffect(() => {
+    const element = scroll.current;
+    if (!element || !history.data) return;
+    const state = scrollState.current;
+    if (state.id !== activeId) element.scrollTop = element.scrollHeight;
+    else if (state.prepend) {
+      element.scrollTop =
+        state.prepend.top + element.scrollHeight - state.prepend.height;
+      state.prepend = null;
+    } else if (state.last !== lastId) element.scrollTop = element.scrollHeight;
+    state.id = activeId;
+    state.last = lastId;
+  }, [activeId, lastId, history.data]);
+  function setDraft(value) {
+    setDrafts((current) => ({ ...current, [key]: value }));
+    setSendError("");
+  }
+  function select(id) {
+    if (saving.current) return;
+    setSendError("");
+    setHistoryOpen(false);
+    const next = new URLSearchParams(params.toString());
+    if (id) next.set("conversation", id);
+    else next.delete("conversation");
+    router.push(`/dashboard/ai-studio${next.size ? `?${next}` : ""}`, {
+      scroll: false,
+    });
+    composer.current?.focus();
+  }
+  async function send(event) {
+    event.preventDefault();
+    if (saving.current) return;
+    const parsed = sendMessageSchema.shape.content.safeParse(draft);
+    if (!parsed.success) {
+      setSendError(parsed.error.issues[0].message);
+      return;
+    }
+    const content = parsed.data;
+    let request = attempts.current[key];
+    if (!request || request.content !== content)
+      request = {
+        id: activeId || crypto.randomUUID(),
+        messageId: crypto.randomUUID(),
+        content,
+        create: !activeId,
+      };
+    attempts.current[key] = request;
+    saving.current = true;
+    setSavingState(true);
+    setSendError("");
+    try {
+      const result = await sendMutation.mutateAsync(request);
+      setDrafts((current) => ({ ...current, [key]: "" }));
+      delete attempts.current[key];
+      if (!activeId) {
+        client.setQueryData(queryKeys.aiMessages(result.data.conversation.id), {
+          pages: [
+            {
+              data: {
+                conversation: result.data.conversation,
+                messages: [result.data.message],
+              },
+              meta: { nextCursor: null },
+            },
+          ],
+          pageParams: [null],
+        });
+        const next = new URLSearchParams(params.toString());
+        next.set("conversation", result.data.conversation.id);
+        router.push(`/dashboard/ai-studio?${next}`, { scroll: false });
+      }
+      await client.invalidateQueries({ queryKey: queryKeys.ai });
+      composer.current?.focus();
+    } catch (error) {
+      setSendError(error.message);
+    } finally {
+      saving.current = false;
+      setSavingState(false);
+    }
+  }
+  async function older() {
+    if (!scroll.current || history.isFetchingNextPage) return;
+    scrollState.current.prepend = {
+      top: scroll.current.scrollTop,
+      height: scroll.current.scrollHeight,
+    };
+    const result = await history.fetchNextPage();
+    if (result.isError) scrollState.current.prepend = null;
+  }
+  async function saveTitle(title) {
+    await renameMutation.mutateAsync({ id: rename.id, title });
+    await client.invalidateQueries({ queryKey: queryKeys.ai });
+    setRename(null);
+  }
+  const unavailable = !!activeId && (!validId || !active || history.isError);
+  return (
+    <div className="relative flex h-[calc(100dvh-54px)] min-w-0 overflow-hidden min-[761px]:h-[calc(100dvh-40px)] min-[761px]:rounded-card min-[761px]:border min-[761px]:border-border min-[761px]:bg-surface">
+      {historyOpen && (
+        <button
+          type="button"
+          aria-label="Tutup riwayat percakapan"
+          onClick={() => setHistoryOpen(false)}
+          className="absolute inset-0 z-20 bg-foreground/20 min-[1061px]:hidden"
+        />
+      )}
+      <aside
+        id="ai-history"
+        aria-label="Riwayat percakapan"
+        className={`${historyOpen ? "absolute inset-y-0 left-0 z-30 flex w-[min(280px,85vw)] shadow-xl" : "hidden"} shrink-0 flex-col border-r border-border bg-surface p-4 min-[1061px]:static min-[1061px]:flex min-[1061px]:w-[244px] min-[1061px]:shadow-none`}
+      >
+        <div className="mb-6 flex items-center justify-between gap-2">
+          <span className="font-primary text-lg font-semibold">AI Studio</span>
+          <button
+            type="button"
+            aria-label="Tutup riwayat"
+            onClick={() => setHistoryOpen(false)}
+            className="grid size-9 place-items-center rounded-control text-muted hover:bg-background min-[1061px]:hidden"
+          >
+            <Icon>
+              <path d="m6 6 12 12M18 6 6 18" />
+            </Icon>
+          </button>
+        </div>
+        <label className="mb-3 flex items-center gap-2 rounded-control border border-border px-3 py-2.5 text-muted">
+          <Icon className="size-4 shrink-0">
+            <circle cx="10.5" cy="10.5" r="6.5" />
+            <path d="m16 16 4 4" />
+          </Icon>
+          <input
+            aria-label="Cari percakapan"
+            placeholder="Cari percakapan"
+            value={search}
+            maxLength={160}
+            onChange={(event) => setSearch(event.target.value)}
+            className="min-w-0 w-full bg-transparent text-xs text-foreground outline-none"
+          />
+        </label>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => select(null)}
+          className="flex min-h-11 items-center justify-between rounded-control bg-sidebar-active px-3 text-sm font-medium text-sidebar-active-foreground hover:bg-sidebar disabled:opacity-50"
+        >
+          Chat Baru{" "}
+          <Icon className="size-4">
+            <path d="M12 5v14M5 12h14" />
+          </Icon>
+        </button>
+        <p className="mt-7 mb-3 px-2 text-[11px] font-medium text-muted">
+          Percakapan
+        </p>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {conversations.isPending && (
+            <p role="status" className="px-2 text-xs text-muted">
+              Memuat percakapan…
+            </p>
+          )}
+          {conversations.isError && (
+            <div role="alert" className="space-y-2 px-2 text-xs text-danger">
+              <p>{conversations.error.message}</p>
+              <button
+                type="button"
+                onClick={() => conversations.refetch()}
+                className="cursor-pointer underline"
+              >
+                Coba lagi
+              </button>
+            </div>
+          )}
+          {!conversations.isPending &&
+            !conversations.isError &&
+            !sessions.length && (
+              <p className="px-2 text-xs leading-6 text-muted">
+                {query
+                  ? "Percakapan tidak ditemukan."
+                  : "Belum ada percakapan."}
+              </p>
+            )}
+          <ul className="space-y-1">
+            {sessions.map((session) => (
+              <li
+                key={session.id}
+                className={`flex w-full items-center rounded-control pr-1 transition-colors hover:bg-background ${activeId === session.id ? "bg-accent text-primary" : ""}`}
+              >
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => select(session.id)}
+                  aria-current={activeId === session.id ? "true" : undefined}
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control px-2 py-3 text-left text-xs disabled:opacity-50"
+                >
+                  <Icon className="size-4 shrink-0">
+                    <path d="M4 4h16v12H9l-5 4V4Z" />
+                  </Icon>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{session.title}</span>
+                    <time
+                      dateTime={session.updated_at}
+                      className="mt-1 block text-[10px] text-muted"
+                    >
+                      {new Date(session.updated_at).toLocaleString("id-ID", {
+                        timeZone: "Asia/Jakarta",
+                        day: "numeric",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}{" "}
+                      WIB
+                    </time>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Ganti judul ${session.title}`}
+                  disabled={busy}
+                  onClick={() => setRename(session)}
+                  className="mr-1 grid size-8 shrink-0 cursor-pointer place-items-center rounded-control text-muted hover:bg-sidebar-active disabled:opacity-50"
+                >
+                  <Icon className="size-4">
+                    <path d="M5 12h.01M12 12h.01M19 12h.01" />
+                  </Icon>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {conversations.hasNextPage && (
+            <button
+              type="button"
+              disabled={
+                conversations.isFetchingNextPage || query !== search.trim()
+              }
+              onClick={() => conversations.fetchNextPage()}
+              className="mt-3 w-full cursor-pointer py-2 text-xs text-primary disabled:opacity-50"
+            >
+              {conversations.isFetchingNextPage ? "Memuat…" : "Muat lainnya"}
+            </button>
+          )}
+        </div>
+      </aside>
+      <section
+        className="flex min-w-0 flex-1 flex-col bg-background/60"
+        aria-label="Chat AI Studio"
+      >
+        <header className="flex min-h-16 shrink-0 items-center gap-3 border-b border-border/60 px-4 sm:px-6">
+          <button
+            type="button"
+            aria-label="Buka riwayat percakapan"
+            aria-controls="ai-history"
+            aria-expanded={historyOpen}
+            onClick={() => setHistoryOpen(true)}
+            className="grid size-10 shrink-0 place-items-center rounded-control text-muted hover:bg-accent min-[1061px]:hidden"
+          >
+            <Icon>
+              <path d="M4 5h16v14H4zM9 5v14" />
+            </Icon>
+          </button>
+          <div className="min-w-0 py-3">
+            <p className="truncate text-xs text-muted">
+              {active?.title || (activeId ? "Percakapan" : "Percakapan baru")}
+            </p>
+            <p className="mt-1 text-[10px] text-muted">AI belum terhubung</p>
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => select(null)}
+            aria-label="Mulai chat baru"
+            className="ml-auto grid size-10 shrink-0 place-items-center rounded-control text-muted hover:bg-accent disabled:opacity-50"
+          >
+            <Icon>
+              <path d="M12 5v14M5 12h14" />
+            </Icon>
+          </button>
+        </header>
+        <div
+          ref={scroll}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-8 sm:px-8"
+          aria-live="polite"
+        >
+          {activeId ? (
+            <div className="mx-auto flex max-w-[760px] flex-col gap-5">
+              {!validId && (
+                <p role="alert" className="text-sm text-danger">
+                  Percakapan tidak ditemukan.
+                </p>
+              )}
+              {validId && history.isPending && (
+                <p role="status" className="text-sm text-muted">
+                  Memuat pesan…
+                </p>
+              )}
+              {history.isError && (
+                <div role="alert" className="space-y-2 text-sm text-danger">
+                  <p>{history.error.message}</p>
+                  {history.error.status !== 404 && (
+                    <button
+                      type="button"
+                      onClick={() => history.refetch()}
+                      className="cursor-pointer underline"
+                    >
+                      Coba lagi
+                    </button>
+                  )}
+                </div>
+              )}
+              {history.hasNextPage && (
+                <button
+                  type="button"
+                  disabled={history.isFetchingNextPage}
+                  onClick={older}
+                  className="mx-auto cursor-pointer text-xs text-primary disabled:opacity-50"
+                >
+                  {history.isFetchingNextPage
+                    ? "Memuat…"
+                    : "Muat pesan sebelumnya"}
+                </button>
+              )}
+              {messages.map((message) => (
+                <div
+                  key={message.id}
+                  data-message-id={message.id}
+                  className={`${message.role === "user" ? "ml-auto rounded-br-sm bg-sidebar" : "mr-auto rounded-bl-sm bg-surface"} max-w-[90%] whitespace-pre-wrap wrap-anywhere rounded-2xl px-5 py-3 text-sm leading-7`}
+                >
+                  {message.content}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mx-auto flex min-h-full max-w-[820px] flex-col justify-center pb-6">
+              <div className="mb-7 flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="grid size-11 place-items-center rounded-xl bg-sidebar font-primary text-2xl font-bold text-primary"
+                >
+                  N
+                </span>
+                <span className="font-primary text-2xl font-bold tracking-tight">
+                  Nob<span className="text-primary">Nob</span>
+                </span>
+              </div>
+              <h1 className="font-primary text-[clamp(24px,3vw,36px)] leading-snug font-semibold tracking-tight">
+                Ada ide apa hari ini?
+              </h1>
+              <p className="mt-3 text-sm leading-7 text-muted">
+                Ruang untuk merancang cerita berikutnya dari usahamu.
+              </p>
+              <div className="mt-8 grid grid-cols-2 gap-3 xl:grid-cols-4">
+                {starters.map((starter) => (
+                  <button
+                    type="button"
+                    key={starter.title}
+                    disabled={busy}
+                    onClick={() => {
+                      setDraft(starter.prompt);
+                      composer.current?.focus();
+                    }}
+                    className="flex min-h-[148px] flex-col items-start rounded-card border border-border bg-surface p-4 text-left transition-colors hover:border-primary/40 hover:bg-accent/40 disabled:opacity-50"
+                  >
+                    <span
+                      className={`mb-4 grid size-8 place-items-center rounded-control text-foreground ${starter.color}`}
+                    >
+                      <Icon className="size-[18px]">
+                        <path d={starter.path} />
+                      </Icon>
+                    </span>
+                    <span className="text-xs font-semibold">
+                      {starter.title}
+                    </span>
+                    <span className="mt-2 text-[11px] leading-5 text-muted">
+                      {starter.description}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="shrink-0 px-4 pt-2 pb-5 sm:px-8 sm:pb-7">
+          {sendError && (
+            <div
+              role="alert"
+              className="mx-auto mb-3 flex max-w-[820px] items-center gap-3 text-xs text-danger"
+            >
+              <p className="flex-1">{sendError}</p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={send}
+                className="cursor-pointer underline"
+              >
+                Coba lagi
+              </button>
+            </div>
+          )}
+          <form
+            onSubmit={send}
+            className="mx-auto max-w-[820px] rounded-2xl border border-border bg-surface p-3 shadow-xs focus-within:border-primary/40"
+          >
+            <textarea
+              ref={composer}
+              aria-label="Pesan untuk NobNob"
+              placeholder="Tulis idemu di sini…"
+              value={draft}
+              disabled={busy || unavailable}
+              maxLength={10000}
+              onChange={(event) => setDraft(event.target.value)}
+              rows={2}
+              className="max-h-40 min-h-14 w-full resize-none bg-transparent px-1 py-1 text-sm leading-6 outline-none disabled:opacity-50"
+            />
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <span className="flex items-center gap-2 px-1 text-[11px] font-medium text-muted">
+                {busy ? (
+                  <span role="status">Menyimpan pesan…</span>
+                ) : (
+                  "NobNob AI"
+                )}
+              </span>
+              <button
+                type="submit"
+                aria-label="Kirim pesan"
+                disabled={!draft.trim() || busy || unavailable}
+                className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover disabled:cursor-default disabled:opacity-35"
+              >
+                <Icon className="size-[18px]">
+                  <path d="m5 12 7-7 7 7M12 5v14" />
+                </Icon>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+      {rename && (
+        <RenameConversation
+          conversation={rename}
+          onSave={saveTitle}
+          onClose={() => setRename(null)}
+        />
+      )}
+    </div>
+  );
+}

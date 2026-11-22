@@ -59,7 +59,7 @@ GET /api/me mengembalikan identitas sendiri dan onboardingCompleted. POST /api/o
 
 Halaman /dashboard/posts memakai sesi pengguna dan RLS pemilik. Service menambahkan filter UUID pemilik ke query dan tidak menerima user_id dari body. Cache UI memakai identitas pengguna; logout dan pergantian akun membersihkan data tampilan, termasuk pemberitahuan ke tab lain.
 
-Tahap ini memvalidasi format link TikTok penuh. Kepemilikan video melalui API resmi, Analytics, Calendar, AI Studio dan prediksi baru belum aktif. Jadwal saat ini dikelola melalui Posts; unggah tetap manual.
+Tahap ini memvalidasi format link TikTok penuh. Kepemilikan video melalui API resmi, Analytics, Calendar dan prediksi baru belum aktif. AI Studio sudah menyimpan sesi/pesan dan judul setelah migrasi penyimpanan diterapkan; jawaban LLM belum aktif. Jadwal saat ini dikelola melalui Posts; unggah tetap manual.
 
 ## Pemeriksaan sebelum PR
 

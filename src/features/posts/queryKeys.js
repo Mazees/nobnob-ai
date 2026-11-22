@@ -1,5 +1,8 @@
 export function createQueryKeys(userId) {
   return {
+    ai: [userId, "ai"],
+    aiConversations: (q) => [userId, "ai", "conversations", q],
+    aiMessages: (id) => [userId, "ai", "messages", id],
     posts: [userId, "posts"],
     postList: (params) => [userId, "posts", "list", params],
     post: (id) => [userId, "posts", "detail", id],
