@@ -34,11 +34,10 @@ const sections = [
     content: (
       <>
         <p>
-          NobNob membuka pendaftaran melalui akun Google dengan Supabase Auth.
-          Setiap pengguna membuat satu profil usaha melalui onboarding. Data
-          usaha dan konten hanya dapat diakses oleh pemilik akun yang
-          bersangkutan; tidak ada undangan anggota atau role admin/pengguna
-          dalam layanan saat ini.
+          NobNob membuka pendaftaran melalui akun Google. Setiap pengguna
+          membuat satu profil usaha melalui onboarding. Data usaha dan konten
+          hanya dapat diakses oleh pemilik akun yang bersangkutan. Akses bersama
+          untuk beberapa pengelola belum tersedia.
         </p>
         <p>
           Gunakan identitas yang benar, jaga keamanan akun Google dan perangkat
@@ -118,10 +117,11 @@ const sections = [
           angka secara realtime.
         </p>
         <p>
-          Integrasi OAuth/API resmi TikTok belum aktif. NobNob tidak menyatakan
-          telah mendapat persetujuan TikTok dan tidak mewakili TikTok. Jika
-          integrasi resmi diaktifkan, pengguna akan diminta memberikan izin
-          melalui alur resmi yang sesuai.
+          Koneksi akun TikTok sedang disiapkan untuk pengujian dan belum
+          tersedia sebagai layanan umum. NobNob tidak menyatakan telah mendapat
+          persetujuan untuk layanan umum dari TikTok dan tidak mewakili TikTok.
+          Jika koneksi tersedia, izin penggunaan data akan dijelaskan sebelum
+          pengguna menyetujuinya.
         </p>
       </>
     ),
@@ -132,9 +132,12 @@ const sections = [
     content: (
       <>
         <p>
-          AI Studio dan model prediksi performa belum aktif. Penjelasan
-          kemampuan tersebut merupakan rencana pengembangan, bukan janji bahwa
-          fitur sudah tersedia.
+          AI Studio memungkinkan Anda menyimpan dan melanjutkan percakapan,
+          mencari riwayat, serta mengganti judul percakapan. Pesan yang dikirim
+          disimpan pada akun Anda. Ketikan yang belum dikirim tidak disimpan
+          sebagai riwayat dan dapat hilang saat halaman ditutup atau dimuat
+          ulang. AI Studio belum menghasilkan jawaban AI; layanan AI dan model
+          prediksi performa masih dalam pengembangan.
         </p>
         <p>
           Apabila tersedia kemudian, hasil AI dan prediksi bersifat bantuan atau
@@ -213,17 +216,9 @@ const sections = [
         <p>
           Penanggung jawab layanan: <strong>Tim NobNob</strong>.
         </p>
-        <p className="break-words rounded-control bg-warning-soft px-4 py-3 text-warning">
-          <strong>Email kontak: [ISI EMAIL KONTAK TIM NOBNOB]</strong>
-          <br />
-          Placeholder ini belum merupakan alamat kontak aktif dan wajib diganti
-          sebelum publikasi untuk pengajuan TikTok atau penggunaan kebijakan
-          final.
-        </p>
         <p>
-          Selama kontak publik belum tersedia, pengguna mitra dapat menyampaikan
-          pertanyaan atau keluhan melalui jalur komunikasi yang sudah digunakan
-          dengan Tim NobNob.
+          Pertanyaan, keluhan, atau permintaan terkait layanan dapat dikirim ke{" "}
+          <a href="mailto:nobnob@madaputra.my.id">nobnob@madaputra.my.id</a>.
         </p>
       </>
     ),

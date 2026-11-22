@@ -115,7 +115,7 @@ Target Rp0 adalah batas operasional awal, bukan janji kuota tak terbatas. Hostin
 
 ## 3. Database target dan ERD
 
-Tetap **lima tabel utama**, tanpa tabel workspace atau seed admin. Identitas pemilik menggunakan UUID Supabase Auth.
+Memakai **enam tabel utama**, tanpa tabel workspace atau seed admin. Identitas pemilik menggunakan UUID Supabase Auth.
 
 | Tabel | Kolom inti target | Fungsi |
 | --- | --- | --- |
@@ -123,7 +123,8 @@ Tetap **lima tabel utama**, tanpa tabel workspace atau seed admin. Identitas pem
 | `config` | `user_id uuid PK/FK users.id`, `name`, `description`, `preference`, `ai_base_url`, `ai_model`, `ai_key_secret_id` | Satu usaha/config AI per pengguna, menggantikan `id = 1` |
 | `accounts` | `id uuid PK`, `user_id uuid FK/UNIQUE`, `open_id text UNIQUE`, `display_name`, `avatar_url`, `status`, `token_secret_id`, `expires_at`, `last_sync_at`, `sync_state jsonb` | Maksimal satu koneksi TikTok per pengguna |
 | `posts` | `id uuid PK`, `user_id uuid FK`, `title`, `content`, `duration_seconds`, `caption`, `hashtags text[]`, `scheduled_at`, `status`, `video_url`, `prediction jsonb`, `created_at`, `updated_at` | Konten, jadwal, tautan dan prediksi pemilik |
-| `ai_messages` | `id uuid PK`, `conversation_id uuid`, `user_id uuid FK`, `role`, `content`, `created_at`, `request_key`, `response_state jsonb`, `post_proposal jsonb` | Chat pribadi dan proses tindakan AI |
+| `ai_conversations` | `id uuid PK`, `user_id uuid FK`, `title text`, `created_at`, `updated_at` | Sesi chat pribadi, judul, dan urutan aktivitas |
+| `ai_messages` | `id uuid PK`, `conversation_id uuid FK`, `user_id uuid FK`, `role`, `content`, `created_at`, `request_key`, `response_state jsonb`, `post_proposal jsonb` | Chat pribadi dan proses tindakan AI |
 
 `ai_messages.role` tetap `user`/`assistant` sebagai jenis pesan, bukan role izin aplikasi.
 
@@ -133,6 +134,8 @@ erDiagram
     USERS ||--o| CONFIG : owns_business
     USERS ||--o| ACCOUNTS : connects
     USERS ||--o{ POSTS : owns
+    USERS ||--o{ AI_CONVERSATIONS : owns
+    AI_CONVERSATIONS ||--o{ AI_MESSAGES : contains
     USERS ||--o{ AI_MESSAGES : owns
     AUTH_USERS {
         uuid id PK
@@ -177,10 +180,17 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
     }
+    AI_CONVERSATIONS {
+        uuid id PK
+        uuid user_id FK
+        text title
+        timestamptz created_at
+        timestamptz updated_at
+    }
     AI_MESSAGES {
         uuid id PK
         uuid user_id FK
-        uuid conversation_id
+        uuid conversation_id FK
         text role
         text content
         timestamptz created_at
@@ -199,6 +209,7 @@ Nol atau satu profil/config mengakomodasi pengguna yang belum menyelesaikan logi
 - `accounts.user_id` unik menggantikan singleton global. `open_id` unik mencegah identitas TikTok dipakai beberapa pemilik; konflik tidak membocorkan pemilik lain. Reconnect memakai baris yang sama. Pergantian identitas TikTok di luar versi pertama agar histori tidak bercampur.
 - Posts memiliki indeks `(user_id, status, scheduled_at)` dan `(user_id, updated_at, id)`. ID video yang diekstrak dari URL unik **per pengguna**, bukan global. ID pemilik wajib dan tidak dapat dipindahkan melalui PATCH.
 - `content` menyimpan konsep/script; tidak menambah `version` atau `call_to_action`. `prediction` menyimpan hasil, waktu dan referensi input; respons lama tidak menimpa permintaan baru, perubahan input menandai hasil lama.
+- Sesi memiliki judul wajib setelah trim, maksimal 160 karakter. Indeks `(user_id, updated_at DESC, id DESC)` mengurutkan sesi berdasarkan aktivitas terbaru. FK gabungan pesan `(conversation_id, user_id)` ke sesi `(id, user_id)` mencegah pesan menunjuk sesi pemilik lain. Pemilik dan ID sesi tidak dapat diubah oleh browser; RLS SELECT/INSERT/UPDATE hanya untuk pemilik sendiri.
 - Chat memakai unique `request_key` untuk idempotensi dan indeks `(user_id, conversation_id, created_at, id)`. Kedua role pesan dalam percakapan harus milik pengguna sama. Konfirmasi post_proposal memeriksa pemilik dan menyimpan Post/tindakan secara atomik.
 - sync_state hanya status/cursor/waktu/kode error aman, bukan statistik atau secret.
 
@@ -283,9 +294,10 @@ Berhasil: `{ data, meta }`. Gagal: `{ error: { code, message, fields? }, request
 | GET /api/calendar | Cleo | Jadwal Posts sendiri pada rentang WIB |
 | GET /api/analytics | Cleo | Statistik konten tertaut sendiri |
 | GET /api/dashboard | Mada | Ringkasan Posts/statistik/error sendiri |
-| GET/POST /api/ai/conversations | Mada | Daftar/buat percakapan pribadi |
+| GET/POST /api/ai/conversations | Mada | Daftar sesi pribadi dengan pagination dan buat sesi saat pesan pertama dikirim |
+| PATCH /api/ai/conversations/[id] | Mada | Ganti judul sesi sendiri; body hanya `{ title }` |
 | GET /api/ai/conversations/[id]/messages | Mada | Riwayat percakapan sendiri |
-| POST /api/ai/conversations/[id]/messages | Mada | Kirim pesan dan satu percobaan respons |
+| POST /api/ai/conversations/[id]/messages | Mada | Simpan pesan pengguna; respons LLM belum diaktifkan pada tahap penyimpanan |
 | POST /api/ai/messages/[id]/retry | Mada | Lanjutkan retry sesuai batas server |
 | POST /api/ai/messages/[id]/cancel | Mada | Batalkan kelanjutan proses sendiri |
 | POST /api/ai/messages/[id]/confirm | Mada | Setujui usulan dan simpan Post sendiri, idempoten |
@@ -325,6 +337,24 @@ Sumber: [Display API](https://developers.tiktok.com/docs/en/display-api-overview
 
 ### 5.5 AI Studio dan prediksi
 
+AI Studio mendukung beberapa sesi per pengguna melalui tabel `ai_conversations`. Tombol **Chat Baru** membuka percakapan kosong di UI tanpa langsung menyimpan baris. Saat pesan pertama dikirim, server membuat sesi milik pengguna dan menyimpan pesan pertama secara atomik; UUID sesi dipertahankan saat retry agar tidak membuat sesi ganda. POST /api/ai/conversations menerima `{ id, message_id, content }` (UUID sesi dibuat sekali oleh client untuk retry, pemilik tetap dari sesi auth); pembuatan ulang ID yang sama oleh pemilik yang sama mengembalikan sesi yang ada tanpa menggandakan pesan. ID milik pengguna lain menghasilkan 404.
+
+Judul awal diambil dari pesan pertama pengguna, trim dan potong maksimal 160 karakter. Pengguna dapat mengganti judul melalui PATCH; kosong/lebih panjang ditolak. AI tidak otomatis mengganti judul pada tahap ini. Daftar sesi menampilkan judul dan waktu aktivitas, diurutkan `updated_at DESC, id DESC`. Membuka sesi memuat pesan milik pengguna yang sama, diurutkan `created_at, id`. Konteks pesan dibatasi sesi yang dipilih; profil usaha tetap bisa menjadi konteks bersama.
+
+Trigger memperbarui `updated_at` sesi ketika pesan baru disimpan atau judul diubah, tanpa mengubah `created_at`. Grant UPDATE kolom updated_at diperlukan trigger SECURITY INVOKER; nilai waktu dari client ditimpa database. Menghapus sesi/pesan belum termasuk fitur ini; FK memakai ON DELETE RESTRICT. Operasi atomik sesi + pesan pertama memakai fungsi `public.save_ai_user_message` SECURITY INVOKER. Penulisan assistant tetap belum dibuka; tahap ini tanpa service_role.
+
+Migrasi tambahan: `sql/20261122000100_nobnob_ai_conversations.sql`, dijalankan setelah migrasi akses publik. Pesan lama dipertahankan: satu sesi per conversation_id, judul dari pesan user pertama (fallback pesan pertama atau “Percakapan baru”), created_at dari pesan terlama dan updated_at dari pesan terbaru. Migrasi menolak ID percakapan lama yang digunakan beberapa pemilik agar tidak mencampur data.
+
+**Implementasi penyimpanan percakapan (22 November 2026):** migrasi tambahan `sql/20261122000200_nobnob_ai_message_storage.sql` dijalankan oleh Mada setelah migrasi sesi. Tidak menambah tabel. Fungsi save_ai_user_message memakai identitas auth.uid(), RLS, dan penguncian sesi; grant pesan ditambah hanya untuk INSERT kolom id. Role user, isi pesan, dan ID diperiksa; assistant/state internal tetap tertutup.
+
+API membuat sesi + pesan pertama dengan body `{ id, message_id, content }`; pesan berikutnya memakai `{ id, content }`. UUID dibuat sekali untuk satu tindakan dan dipakai kembali saat retry. Isi wajib setelah trim, maksimal 10.000 karakter, baris baru dipertahankan. Body strict menolak user_id, role, dan field internal. Respons data berisi conversation dan message, meta.replayed menandai pengulangan; status 201 baru atau 200 replay. ID sama dengan isi/sesi berbeda menghasilkan 409. Replay create hanya menerima pesan pertama yang sama. Kegagalan pesan pertama membatalkan pembuatan sesi.
+
+GET sesi menerima q dan page: 20 sesi, urutan updated_at DESC/id DESC, meta.page dan meta.hasMore. GET pesan mengembalikan data.conversation/messages: 50 terbaru dalam urutan baca lama ke baru; meta.nextCursor berisi before_at/before_id untuk memuat pesan sebelumnya. Cursor mempertahankan presisi timestamp dan diperiksa sebelum digunakan. Semua pembacaan serta mutasi dibatasi pemilik; objek asing/tidak ada 404, tanpa sesi 401, sebelum onboarding 409 ONBOARDING_REQUIRED.
+
+AI Studio tanpa parameter membuka Chat Baru. Pemilihan sesi memakai `?conversation=UUID`, bertahan saat reload; Chat Baru menghapus parameter. Pencarian server memakai debounce 300 ms dan tombol Muat lainnya. Ketikan per sesi disimpan di state halaman, bukan database/browser storage, dan hilang ketika reload/meninggalkan halaman. Saat menyimpan, pengiriman dan perpindahan sesi dinonaktifkan; gagal mempertahankan input dan ID retry. Tidak ada retry mutasi otomatis. Cache/query key menyertakan UUID pengguna dan mengikuti pembatalan/pembersihan provider saat logout atau pergantian identitas. Memuat pesan lama menjaga posisi baca; membuka sesi dan pesan baru menggulir ke pesan terbaru. Judul diganti melalui modal dengan validasi trim/160 karakter.
+
+UI menampilkan status AI belum terhubung, tanpa jawaban assistant buatan atau indikator AI sedang berpikir. Penghapusan sesi, edit/hapus pesan, LLM, prediksi, dan simpan ide ke Post tetap di luar tahap ini. Settings dan provider AI tidak dibutuhkan untuk penyimpanan. Privacy/Terms Indonesia dan Inggris diselaraskan dengan riwayat yang tersimpan. Uji lokal memakai PGlite dan adapter Auth/PostgREST; variabel NOBNOB_TEST_BUILD_DIR memisahkan output Next pengujian dari server pengembangan, bukan bypass produksi. SQL belum diterapkan oleh Codex.
+
 AI Studio tetap chat biasa. Pengguna merevisi ide dan menyatakan setuju; tindakan simpan hanya setelah persetujuan lewat service Posts dengan hasil idempoten. Konteks berisi profil/preference usaha sendiri dan riwayat konten berkinerja tinggi dari koneksi sendiri bila tersedia. Prompt, tool, dan model tidak menerima data usaha pengguna lain.
 
 Endpoint/model/key OpenAI-compatible berasal dari Settings pemilik. Server memvalidasi tujuan agar tidak menjadi akses jaringan internal/metadata hosting, menjaga secret, dan membatasi request sesuai kuota. AI tidak boleh memilih atau mengganti identitas pemilik melalui argumen tool.
@@ -337,12 +367,14 @@ Proses AI: satu permintaan awal dan maksimal 20 retry. Server mencatat jumlah, l
 
 ## 6. Setup skema baru dan data lama
 
+**Project Supabase baru:** jalankan satu file `sql/nobnob_bootstrap.sql` untuk langsung membuat skema final enam tabel beserta RLS, grant, indeks, trigger, dan fungsi chat. Tidak perlu menjalankan SQL awal atau migrasi historis sesudahnya. Bootstrap menolak tabel NobNob yang sudah ada dan tidak menyalin akun Auth/data dari project lama; Google provider, URL redirect, environment, dan konfigurasi layanan tetap disiapkan pada project baru. Project yang sudah berjalan memakai migrasi tambahan yang sesuai, bukan bootstrap.
+
 Kondisi yang disampaikan Mada: akun Supabase Auth sudah terisi dan satu Post percobaan. Disepakati **data aplikasi dapat dimulai kosong**, bukan migrasi mempertahankan histori lama.
 
 1. Mada memeriksa lingkungan dan data sebelum pelaksanaan. Pertahankan auth.users, identitas Google dan konfigurasi OAuth; tidak mereset proyek atau menghapus akun Auth.
 2. Post percobaan boleh dibuang saat setup baru. Pengosongan hanya objek aplikasi yang disepakati, bukan menghapus seluruh schema public atau objek layanan lain secara serampangan.
 3. Nonaktifkan hook whitelist di dashboard sebelum menguji pendaftar baru. Bersihkan policy/fungsi/grant lama sesuai dependensi; menghapus pemanggil callback saja tidak cukup.
-4. Siapkan SQL bootstrap baru untuk lima tabel target, RLS, indeks, grant dan fungsi rahasia terbatasi bila diperlukan. Tidak ada seed admin/config global. Akun Auth lama mendapat profil idempoten saat login berikutnya lalu onboarding.
+4. Siapkan SQL bootstrap baru untuk enam tabel target, RLS, indeks, grant dan fungsi rahasia terbatasi bila diperlukan. Tidak ada seed admin/config global. Akun Auth lama mendapat profil idempoten saat login berikutnya lalu onboarding.
 5. Uji dua identitas sebelum penerapan bersama. Mada mencatat versi SQL, urutan konfigurasi dan prosedur pemulihan hasil setup.
 
 `sql/20261110000100_nobnob_initial_schema.sql` dan `sql/posts_member_mutations.sql` tetap skema lama. **Jangan menjalankannya sebagai skema target publik.** Migrasi baru tersedia di [20261120000100_nobnob_public_access_migration.sql](sql/20261120000100_nobnob_public_access_migration.sql); petunjuk ada di [sql/README.md](sql/README.md). File ini mengubah tabel legacy setelah mengosongkan data aplikasi yang disepakati, bukan bootstrap database kosong. Preflight menolak lebih dari satu Post, koneksi TikTok/chat yang sudah ada, atau reference secret AI pada config. Migration lama tidak ditimpa. SQL diuji di PostgreSQL lokal; Mada mengonfirmasi migrasi dan penonaktifan hook sudah dilakukan. Kode auth publik/onboarding kini tersedia; verifikasi Google nyata tetap dilakukan pada konfigurasi pengguna. Asisten tidak menjalankan SQL atau mengubah Supabase.
@@ -357,7 +389,7 @@ Tetap dua sprint. ID lama dipertahankan untuk penelusuran board; tugas whitelist
 | --- | --- | --- | --- |
 | S1-01 | Pertahankan setup repo Next.js JavaScript dan panduan clone/env | Mada; semua review | README/env example yang dapat diikuti anggota, tanpa membuat repo baru |
 | S1-02 | Token tema, shell/sidebar responsif dan kontrol bersama sesuai mockup | Mada; Cleo review | Komponen dipakai pada halaman nyata desktop/HP; tidak menambah halaman demo |
-| S1-03 | Supabase dan SQL skema publik kosong: lima tabel, indeks, grant, RLS | Mada; Novan/Cleo review | SQL baru dan catatan setup; uji dua pemilik; tanpa singleton global/seed admin; Auth lama tetap ada |
+| S1-03 | Supabase dan SQL skema publik kosong: enam tabel, indeks, grant, RLS | Mada; Novan/Cleo review | SQL baru dan catatan setup; uji dua pemilik; tanpa singleton global/seed admin; Auth lama tetap ada |
 | S1-04 | Login Google publik, callback idempoten, logout dan refresh sesi | Mada; Novan review | Pendaftar baru tanpa whitelist masuk; pengguna Auth lama mendapat profil; hook/RPC lama bukan syarat |
 | S1-05 | Onboarding nama/deskripsi, GET /api/me, POST /api/onboarding | Mada; Novan mendukung | Config satu kali, request ulang aman, pemilik dari sesi; Settings memakai config sama |
 | S1-06 | Guard pemilik dan service/cache dasar | Mada | Guard halaman/API, query key per pengguna, ID pemilik palsu ditolak, logout membersihkan cache |
@@ -447,7 +479,7 @@ Ini kriteria implementasi berikutnya. Verifikasi revisi dokumen terbatas pada ko
 
 ## 10. Keputusan lanjutan dan penyelarasan
 
-**Sudah final:** pendaftaran publik Google; satu pengguna satu usaha; tanpa anggota/role/whitelist; lima tabel dengan pemilik; tanpa service_role; PIC dan dua sprint tetap; data aplikasi boleh kosong sementara akun Auth dipertahankan.
+**Sudah final:** pendaftaran publik Google; satu pengguna satu usaha; tanpa anggota/role/whitelist; enam tabel dengan pemilik; tanpa service_role; PIC dan dua sprint tetap; data aplikasi boleh kosong sementara akun Auth dipertahankan.
 
 Hal yang masih divalidasi sebelum implementasi fitur terkait/produksi:
 

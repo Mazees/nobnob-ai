@@ -4,174 +4,184 @@ import LegalPage from "@/components/LegalPage";
 export const metadata = {
   title: "Kebijakan Privasi | NobNob",
   description:
-    "Informasi data yang diproses NobNob, tujuan penggunaan, penyimpanan, dan permintaan terkait data.",
+    "Kebijakan NobNob tentang pengumpulan, penggunaan, penyimpanan, dan perlindungan data pribadi serta hak pengguna.",
 };
 
 const sections = [
   {
     id: "pengelola",
-    title: "Tentang kebijakan ini",
+    title: "Pengelola dan cakupan kebijakan",
     content: (
       <>
         <p>
-          Kebijakan ini menjelaskan pengolahan data oleh Tim NobNob saat Anda
-          menggunakan aplikasi. Kebijakan ini dibaca bersama{" "}
-          <Link href="/terms">Syarat & Ketentuan</Link> dan menjelaskan fitur
-          yang tersedia saat ini. Fitur yang belum aktif ditandai secara
-          terpisah.
+          Tim NobNob mengelola layanan NobNob untuk membantu pelaku UMKM
+          merencanakan dan mengelola konten media sosial. Kebijakan ini
+          menjelaskan bagaimana kami memperlakukan data pribadi dan informasi
+          usaha ketika Anda menggunakan layanan kami.
+        </p>
+        <p>
+          Kebijakan ini berlaku bersama{" "}
+          <Link href="/terms">Syarat & Ketentuan</Link>. Untuk pertanyaan atau
+          permintaan terkait privasi, hubungi{" "}
+          <a href="mailto:nobnob@madaputra.my.id">nobnob@madaputra.my.id</a>.
         </p>
       </>
     ),
   },
   {
     id: "data",
-    title: "Data yang diproses",
+    title: "Informasi yang kami kumpulkan",
     content: (
       <>
         <ul>
           <li>
-            <strong>Akun dan autentikasi:</strong> alamat email Google,
-            identitas akun autentikasi, serta informasi profil yang dikembalikan
-            Google sesuai izin login, seperti nama dan foto profil. UUID
-            Supabase Auth dan email digunakan untuk mengenali pemilik data.
-            Setiap pengguna dapat mendaftar melalui Google dan membuat satu
-            profil usaha. Kata sandi Google tidak dimasukkan ke NobNob.
+            <strong>Informasi akun:</strong> alamat email serta nama dan foto
+            profil yang diberikan Google sesuai izin Anda ketika masuk. Kami
+            tidak meminta atau menerima kata sandi akun Google Anda.
           </li>
           <li>
-            <strong>Informasi usaha:</strong> nama, deskripsi, dan preferensi
-            usaha yang Anda masukkan ketika fitur terkait digunakan.
+            <strong>Informasi usaha:</strong> nama usaha, deskripsi, dan
+            preferensi konten yang Anda berikan.
           </li>
           <li>
-            <strong>Konten:</strong> judul, konsep dan script, durasi, caption,
-            hashtag, jadwal unggah, status Post, tautan TikTok, serta hasil
-            prediksi tersimpan apabila fitur tersebut tersedia dan digunakan.
+            <strong>Materi konten:</strong> judul, konsep, script, durasi,
+            caption, hashtag, jadwal, status unggahan, dan tautan postingan yang
+            Anda masukkan.
           </li>
           <li>
-            <strong>Detail TikTok publik:</strong> ID dan URL postingan,
-            username pembuat, caption, hashtag, tanggal unggah, thumbnail,
-            durasi bila tersedia, serta statistik publik seperti views, likes,
-            komentar, shares, dan saves apabila dapat dibaca dari halaman.
+            <strong>Informasi postingan publik:</strong> keterangan, tanggal
+            unggah, gambar sampul, dan statistik interaksi yang tersedia ketika
+            Anda meminta informasi postingan TikTok.
           </li>
           <li>
-            <strong>Data teknis:</strong> cookie sesi untuk autentikasi.
-            Infrastruktur hosting dan penyedia layanan juga dapat memproses
-            informasi permintaan, seperti alamat IP, waktu akses, dan log
-            kesalahan, untuk mengoperasikan serta menjaga layanan.
+            <strong>Komunikasi:</strong> informasi yang Anda sampaikan ketika
+            menghubungi kami untuk bantuan, pertanyaan, atau permintaan terkait
+            data.
+          </li>
+          <li>
+            <strong>Informasi penggunaan:</strong> informasi akses dan perangkat
+            yang diperlukan untuk mengoperasikan layanan, menjaga keamanan,
+            serta menangani gangguan.
           </li>
         </ul>
         <p>
-          Hindari memasukkan data pribadi pelanggan, informasi pembayaran, kata
+          Jangan memasukkan data pribadi pelanggan, informasi pembayaran, kata
           sandi, atau informasi sensitif lain yang tidak diperlukan untuk
-          pengelolaan konten.
+          pengelolaan konten usaha.
         </p>
       </>
     ),
   },
   {
     id: "tujuan",
-    title: "Tujuan penggunaan data",
+    title: "Tujuan penggunaan informasi",
     content: (
       <>
-        <ul>
-          <li>
-            Memverifikasi login, membuat profil pengguna, dan membatasi data
-            usaha ke pemilik akun.
-          </li>
-          <li>
-            Menyimpan dan menampilkan informasi usaha, mengelola Post serta
-            rencana jadwal unggah.
-          </li>
-          <li>
-            Mengambil dan menampilkan detail postingan TikTok yang diminta
-            pengguna.
-          </li>
-          <li>
-            Menangani masalah teknis, keamanan, dukungan, dan permintaan terkait
-            data.
-          </li>
-        </ul>
         <p>
-          Data usaha diproses untuk menyediakan layanan kepada akun pemiliknya.
-          Data pengguna lain tidak digunakan sebagai konteks konten atau
-          ditampilkan pada akun Anda.
+          Kami menggunakan informasi untuk menyediakan layanan yang Anda minta,
+          mengenali akun Anda, menyimpan profil usaha dan materi konten,
+          menampilkan informasi postingan, serta membantu Anda mengatur rencana
+          unggahan.
+        </p>
+        <p>
+          Informasi juga digunakan untuk memberikan dukungan, menangani
+          permintaan terkait data, mencegah penyalahgunaan, menjaga keamanan
+          layanan, dan memenuhi kewajiban hukum yang berlaku.
+        </p>
+        <p>
+          Kami membatasi penggunaan informasi pada tujuan yang dijelaskan dalam
+          kebijakan ini. Apabila penggunaan baru memerlukan persetujuan atau
+          izin tambahan, kami akan memintanya sebelum penggunaan tersebut
+          dilakukan.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "kerahasiaan",
+    title: "Kerahasiaan informasi usaha",
+    content: (
+      <>
+        <p>
+          Profil usaha dan materi konten yang disimpan di NobNob tidak
+          dipublikasikan kepada pengguna lain. Setiap akun digunakan untuk
+          mengelola satu usaha; berbagi akses dengan anggota lain belum
+          tersedia.
+        </p>
+        <p>
+          Kami tidak menjual data pribadi atau materi usaha Anda. Tim NobNob
+          dapat menangani informasi sejauh diperlukan untuk dukungan,
+          pengoperasian layanan, keamanan, atau pemenuhan kewajiban hukum.
         </p>
       </>
     ),
   },
   {
     id: "tiktok",
-    title: "Pengambilan data dari TikTok",
+    title: "Informasi dari TikTok",
     content: (
       <>
         <p>
-          Saat ini, endpoint pengambilan detail membaca halaman publik dari
-          tautan TikTok yang diberikan pengguna. Link dapat disimpan sebagai
-          bagian dari Post; hasil metadata dan statistik dari endpoint tersebut
-          belum disimpan ke database aplikasi. Endpoint tidak meminta kata sandi
-          atau cookie login TikTok Anda.
+          Ketika Anda memberikan tautan postingan dan meminta informasinya,
+          NobNob dapat memperoleh informasi yang tersedia secara publik pada
+          TikTok. Tautan yang Anda tambahkan ke Post dapat disimpan bersama
+          materi konten Anda. Informasi dan statistik yang ditampilkan saat
+          pengambilan belum menjadi arsip permanen di NobNob.
         </p>
         <p>
-          Permintaan pengambilan diteruskan dari server NobNob ke TikTok. Data
-          yang tersedia bergantung pada akses publik dan respons TikTok,
-          sehingga tidak dijamin lengkap atau realtime. Menghapus data di NobNob
-          tidak menghapus postingan asli di TikTok.
+          Ketersediaan informasi mengikuti pengaturan privasi dan kebijakan
+          TikTok. NobNob tidak meminta kata sandi TikTok dan tidak memberikan
+          akses ke postingan privat melalui tautan publik.
         </p>
         <p>
-          OAuth dan integrasi API resmi TikTok belum aktif. Aplikasi belum
-          menggunakan koneksi tersebut untuk mengakses data akun atas nama
-          pengguna. Sebelum diaktifkan, kebijakan akan diperbarui untuk
-          menjelaskan izin, data, penyimpanan token, serta pemutusan koneksinya.
+          Koneksi akun TikTok sedang disiapkan untuk pengujian dan belum
+          tersedia sebagai layanan umum. Jika koneksi tersebut tersedia nanti,
+          izin penggunaan data akan dijelaskan sebelum Anda menyetujuinya.
+          Menghapus tautan atau data di NobNob tidak menghapus postingan asli di
+          TikTok.
         </p>
       </>
     ),
   },
   {
     id: "ai",
-    title: "AI dan model prediksi yang belum aktif",
+    title: "Percakapan dan penggunaan AI",
     content: (
       <>
         <p>
-          AI Studio dan model prediksi belum aktif; aplikasi saat ini belum
-          mengirim konten atau histori Anda ke layanan AI melalui fitur
-          tersebut. Jika diaktifkan nanti, data yang mungkin diperlukan mencakup
-          profil usaha, input konten, percakapan, dan histori performa yang
-          relevan.
+          AI Studio menyimpan pesan yang Anda kirim, judul percakapan, dan waktu
+          percakapan pada akun Anda agar dapat dibuka kembali. Anda dapat
+          mengganti judul percakapan. Ketikan yang belum dikirim hanya tersedia
+          sementara selama halaman digunakan dan tidak menjadi riwayat
+          tersimpan.
         </p>
         <p>
-          Penyedia AI, data yang dikirim, tujuan penggunaan, dan pengaturan
-          terkait harus dijelaskan sebelum fitur digunakan. Kebijakan penyedia
-          yang dipilih juga perlu diperhatikan. Aplikasi tidak menjanjikan
-          perlakuan data oleh penyedia AI yang belum ditentukan.
+          Pesan belum diteruskan kepada penyedia AI untuk menghasilkan jawaban.
+          Jawaban AI dan prediksi performa masih dalam pengembangan. Sebelum
+          digunakan, kami akan menjelaskan informasi yang diproses, tujuan
+          penggunaannya, penyedia yang terlibat, dan pilihan yang tersedia bagi
+          Anda.
+        </p>
+        <p>
+          Data usaha pengguna lain tidak digunakan sebagai bahan percakapan
+          Anda.
         </p>
       </>
     ),
   },
   {
     id: "penyedia",
-    title: "Pihak yang terlibat",
+    title: "Pembagian informasi dengan pihak lain",
     content: (
       <>
+        <p>
+          Kami menggunakan penyedia layanan untuk menjalankan NobNob. Informasi
+          dapat diproses oleh pihak berikut sesuai kebutuhan layanan:
+        </p>
         <ul>
           <li>
-            <strong>Tim NobNob dan pemilik akun:</strong> Tim NobNob
-            mengoperasikan layanan, sementara pemilik akun mengakses data
-            usahanya sendiri. Tidak ada fitur berbagi data usaha atau undangan
-            anggota pada versi saat ini.
-          </li>
-          <li>
-            <strong>Supabase:</strong> menyediakan autentikasi dan database
-            aplikasi. Lihat{" "}
-            <a
-              href="https://supabase.com/privacy"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Kebijakan Privasi Supabase
-            </a>
-            .
-          </li>
-          <li>
-            <strong>Google:</strong> menangani autentikasi akun Google. Lihat{" "}
+            <strong>Google,</strong> untuk proses masuk menggunakan akun Google.
+            Lihat{" "}
             <a
               href="https://policies.google.com/privacy"
               target="_blank"
@@ -182,9 +192,20 @@ const sections = [
             .
           </li>
           <li>
-            <strong>TikTok:</strong> menerima permintaan halaman publik untuk
-            memperoleh detail postingan. TikTok mengatur data pada layanannya
-            sendiri melalui{" "}
+            <strong>Supabase,</strong> untuk layanan akun dan penyimpanan
+            informasi aplikasi. Lihat{" "}
+            <a
+              href="https://supabase.com/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Kebijakan Privasi Supabase
+            </a>
+            .
+          </li>
+          <li>
+            <strong>TikTok,</strong> ketika Anda meminta informasi postingan
+            dari layanannya. Lihat{" "}
             <a
               href="https://www.tiktok.com/legal/page/row/privacy-policy/en"
               target="_blank"
@@ -195,94 +216,115 @@ const sections = [
             .
           </li>
           <li>
-            <strong>Penyedia hosting:</strong> memproses permintaan web dan data
-            teknis yang diperlukan untuk menjalankan aplikasi. Penyedia dan
-            konfigurasi produksi akan dikonfirmasi ketika deployment ditetapkan.
+            <strong>Penyedia hosting,</strong> untuk menyajikan situs dan
+            menjaga operasional layanan.
           </li>
         </ul>
         <p>
-          Pemrosesan oleh penyedia dapat melibatkan infrastruktur di luar lokasi
-          pengguna, sesuai wilayah layanan dan pengaturan penyedia. Kebijakan
-          ini tidak menjanjikan seluruh data disimpan di Indonesia.
+          Kami dapat mengungkapkan informasi apabila diwajibkan oleh hukum atau
+          permintaan yang sah dari pihak berwenang, dengan membatasi
+          pengungkapan pada informasi yang diperlukan.
+        </p>
+        <p>
+          Penyedia tersebut dapat memproses informasi di negara lain. Lokasi dan
+          perlakuan informasi mengikuti layanan serta kebijakan masing-masing
+          penyedia; kami tidak menjanjikan seluruh informasi disimpan di
+          Indonesia.
         </p>
       </>
     ),
   },
   {
     id: "cookie",
-    title: "Cookie dan sesi",
+    title: "Cookie dan pilihan pengguna",
     content: (
       <>
         <p>
-          NobNob menggunakan cookie autentikasi untuk menjaga sesi login. Keluar
-          dari akun mengakhiri sesi aplikasi, tetapi tidak menghapus Post atau
-          data akun dari database. Memblokir cookie yang diperlukan dapat
-          mengganggu login dan akses ruang kerja.
+          NobNob menggunakan cookie yang diperlukan agar Anda dapat masuk dan
+          tetap menggunakan akun dengan aman. Membatasi cookie tersebut melalui
+          pengaturan browser dapat menyebabkan sebagian layanan tidak berfungsi.
+        </p>
+        <p>
+          Pilihan bahasa dapat diingat pada browser agar tetap digunakan saat
+          Anda membuka kembali halaman kebijakan.
+        </p>
+        <p>
+          Anda dapat memilih informasi usaha dan materi konten yang dimasukkan.
+          Anda juga dapat berhenti menggunakan layanan atau keluar dari akun.
+          Keluar dari akun tidak menghapus informasi yang sudah Anda simpan.
         </p>
       </>
     ),
   },
   {
     id: "penyimpanan",
-    title: "Penyimpanan dan keamanan",
+    title: "Penyimpanan dan perlindungan informasi",
     content: (
       <>
         <p>
-          Data aplikasi disimpan sesuai kebutuhan operasional ruang kerja. Belum
-          ada jadwal penghapusan otomatis yang seragam untuk seluruh jenis data.
-          Logout mengakhiri sesi dan membersihkan cache tampilan, tetapi bukan
-          penghapusan data yang tersimpan di database.
+          Kami menyimpan informasi selama diperlukan untuk menyediakan layanan,
+          menangani permintaan pengguna, menjaga keamanan, atau memenuhi
+          kewajiban hukum yang berlaku. Lama penyimpanan dapat berbeda
+          berdasarkan jenis informasi dan tujuan penggunaannya. Saat ini belum
+          ada jangka penghapusan otomatis yang sama untuk seluruh informasi.
         </p>
         <p>
-          NobNob menggunakan pemeriksaan sesi, pembatasan pemilik, dan kebijakan
-          akses database untuk membatasi akses. Tidak ada sistem yang dapat
-          menjamin keamanan mutlak. Jaga keamanan perangkat dan akun Anda, lalu
-          laporkan dugaan penyalahgunaan kepada pengelola.
+          Kami menerapkan pembatasan akses dan langkah pengamanan untuk
+          melindungi informasi dari akses atau penggunaan tanpa izin. Meskipun
+          demikian, tidak ada layanan yang dapat menjamin keamanan sepenuhnya.
+          Jagalah keamanan akun dan perangkat Anda serta segera laporkan dugaan
+          penyalahgunaan.
         </p>
         <p>
-          Salinan cadangan dan log infrastruktur dikelola sesuai pengaturan
-          penyedia terkait; penghapusan pada data aktif tidak selalu berarti
-          salinan tersebut langsung hilang.
+          Penghapusan informasi dari layanan aktif tidak selalu langsung
+          menghapus salinan cadangan atau catatan yang masih perlu disimpan oleh
+          penyedia untuk tujuan yang sah.
         </p>
       </>
     ),
   },
   {
     id: "permintaan",
-    title: "Permintaan akses, koreksi, atau penghapusan",
+    title: "Hak dan permintaan terkait data pribadi",
     content: (
       <>
         <p>
-          Anda dapat meminta informasi mengenai data Anda, koreksi data yang
-          tidak tepat, penghentian penggunaan, atau penghapusan data dengan
-          menghubungi Tim NobNob. Fitur permintaan penghapusan akun otomatis
-          belum tersedia.
+          Anda dapat menghubungi kami untuk meminta penjelasan tentang
+          pengolahan data pribadi, akses atau salinan data Anda, perbaikan
+          informasi yang tidak tepat, pembatasan atau penghentian penggunaan,
+          serta penghapusan data atau akun. Anda juga dapat menarik persetujuan
+          apabila pengolahan tertentu bergantung pada persetujuan Anda.
+          Permintaan ditangani sesuai hak dan kewajiban yang berlaku.
         </p>
         <p>
-          Sertakan email akun serta penjelasan data yang dimaksud, tanpa
-          mengirim kata sandi atau token. Tim akan memeriksa identitas dan
-          kewenangan pemohon sebelum menangani permintaan, termasuk keterkaitan
-          data dengan ruang kerja atau pengguna lain.
+          Kirim permintaan ke{" "}
+          <a href="mailto:nobnob@madaputra.my.id">nobnob@madaputra.my.id</a>,
+          sebaiknya menggunakan email akun yang terdaftar, dengan penjelasan
+          permintaan Anda. Jangan menyertakan kata sandi atau informasi rahasia
+          lainnya. Kami dapat meminta informasi tambahan yang diperlukan untuk
+          memastikan identitas dan kewenangan pemohon.
         </p>
         <p>
-          Cakupan dan tindak lanjut permintaan akan dijelaskan setelah
-          pemeriksaan. Halaman ini belum menetapkan tenggat penghapusan tertentu
-          yang tidak didukung proses operasional. Permintaan atas akun Google
-          atau postingan TikTok asli perlu ditangani melalui platform terkait.
+          Kami akan memberikan penjelasan mengenai tindak lanjut dan pembatasan
+          yang berlaku. Sebagian informasi mungkin perlu dipertahankan untuk
+          memenuhi kewajiban hukum atau menangani sengketa. Permintaan atas akun
+          Google dan postingan TikTok asli perlu disampaikan kepada platform
+          yang bersangkutan.
         </p>
       </>
     ),
   },
   {
     id: "perubahan",
-    title: "Pembaruan kebijakan",
+    title: "Perubahan kebijakan",
     content: (
       <>
         <p>
-          Kebijakan akan diperbarui ketika cara pengolahan data berubah,
-          termasuk sebelum integrasi TikTok resmi atau fitur AI diaktifkan.
-          Tanggal pembaruan ditampilkan di atas. Perubahan material akan
-          diinformasikan melalui kanal komunikasi yang tersedia.
+          Kami dapat memperbarui kebijakan ini ketika layanan atau cara
+          pengolahan informasi berubah. Tanggal pembaruan ditampilkan pada
+          halaman ini. Perubahan penting akan diinformasikan melalui layanan
+          atau kontak yang tersedia; persetujuan baru akan diminta jika
+          diperlukan.
         </p>
       </>
     ),
@@ -295,17 +337,9 @@ const sections = [
         <p>
           Pengelola: <strong>Tim NobNob</strong>.
         </p>
-        <p className="break-words rounded-control bg-warning-soft px-4 py-3 text-warning">
-          <strong>Email kontak: [ISI EMAIL KONTAK TIM NOBNOB]</strong>
-          <br />
-          Placeholder ini belum merupakan alamat kontak aktif dan wajib diganti
-          sebelum publikasi untuk pengajuan TikTok atau penggunaan kebijakan
-          final.
-        </p>
         <p>
-          Selama email kontak belum diisi, pengguna mitra dapat menggunakan
-          jalur komunikasi yang sudah digunakan dengan Tim NobNob untuk
-          menyampaikan permintaan mengenai data.
+          Pertanyaan, keluhan, dan permintaan terkait privasi dapat dikirim ke{" "}
+          <a href="mailto:nobnob@madaputra.my.id">nobnob@madaputra.my.id</a>.
         </p>
       </>
     ),
@@ -316,7 +350,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Kebijakan Privasi"
-      description="Penjelasan mengenai data yang diproses NobNob, tujuan penggunaannya, serta cara menyampaikan permintaan terkait data Anda."
+      description="Cara kami mengumpulkan, menggunakan, menyimpan, dan melindungi informasi Anda, serta pilihan dan hak Anda atas informasi tersebut."
       current="privacy"
       sections={sections}
     />

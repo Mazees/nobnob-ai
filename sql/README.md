@@ -1,5 +1,18 @@
 # SQL NobNob
 
+## Project Supabase baru: cukup satu SQL
+
+Gunakan [nobnob_bootstrap.sql](nobnob_bootstrap.sql). File ini langsung membuat skema final sampai penyimpanan chat AI Studio (22 November 2026): enam tabel, constraint/FK, indeks, RLS, grant, trigger, dan save_ai_user_message. Tidak berisi penghapusan data atau objek whitelist legacy.
+
+1. Buat project Supabase baru, lalu jalankan seluruh bootstrap di SQL Editor satu kali sebagai pemilik project.
+2. Aktifkan Google provider, atur Site URL/redirect, lalu ganti URL dan publishable key aplikasi ke project baru.
+3. Login Google dan lengkapi onboarding. Tidak perlu seed admin atau config global. Konfigurasi provider/secret mengikuti implementasi fitur terkait.
+
+Bootstrap tidak menyalin akun Auth, data usaha, koneksi, atau secret dari project lama. Jika ingin membawa data lama, itu proses pemindahan data terpisah. Setelah bootstrap, jangan menjalankan kembali SQL awal atau migrasi historis di bawah. Project yang sudah berisi tabel NobNob tetap memakai migrasi bertahap; bootstrap akan menolak skema yang sudah terpasang.
+
+Verifikasi lokal: `node --test tests/bootstrap.test.mjs` membandingkan hasil bootstrap dengan urutan migrasi yang sudah ada.
+
+
 ## Migrasi ke akses publik
 
 File baru: [20261120000100_nobnob_public_access_migration.sql](20261120000100_nobnob_public_access_migration.sql).
@@ -64,3 +77,21 @@ node --test tests/public-access-migration.test.mjs
 ```
 
 Menggunakan PGlite, PostgreSQL in-memory. Fixture memasang SQL legacy lalu migrasi baru, memeriksa preflight/rollback, preservasi Auth, isolasi dua pemilik, keunikan video, batas grant secret, dan penolakan migrasi ulang. Tidak tersambung ke Supabase. Tes legacy Posts tetap merepresentasikan skema lama sampai service/auth publik diimplementasikan.
+
+## Migrasi sesi AI Studio
+
+File: [20261122000100_nobnob_ai_conversations.sql](20261122000100_nobnob_ai_conversations.sql). Jalankan seluruh file setelah migrasi akses publik, satu kali melalui SQL Editor oleh Mada. Tidak mengubah Auth atau menghapus pesan lama. Jika gagal, ROLLBACK sebelum mengulang; perbaiki penyebabnya dahulu.
+
+Menambah ai_conversations, judul maksimal 160 karakter, RLS pemilik, indeks aktivitas, FK gabungan pemilik sesi/pesan, serta trigger pembaruan aktivitas. Migrasi mengisi sesi dari pesan lama dan menolak conversation_id yang digunakan beberapa pemilik. Tidak menambah grant DELETE atau akses penulisan assistant/state internal.
+
+Chat Baru belum menyimpan sesi sampai pesan pertama dikirim. Pembuatan sesi dan pesan pertama secara atomik menjadi pekerjaan integrasi AI Studio; migrasi ini hanya menyiapkan struktur.
+
+Verifikasi lokal: `node --test tests/ai-conversations-migration.test.mjs`. Sesudah penerapan manual, cek tabel ai_conversations, constraint ai_messages_conversation_owner_fk, dan policy conversations_owner_select/insert/update.
+
+## Migrasi penyimpanan pesan AI Studio
+
+File: [20261122000200_nobnob_ai_message_storage.sql](20261122000200_nobnob_ai_message_storage.sql). Jalankan satu kali setelah migrasi ai_conversations. Seluruh file BEGIN sampai COMMIT direview dan dijalankan Mada; tidak mengosongkan data atau mengubah Auth. Jika gagal, ROLLBACK lalu periksa penyebab sebelum mengulang.
+
+Menambah public.save_ai_user_message(uuid, uuid, text, boolean) dengan SECURITY INVOKER, search_path kosong, dan EXECUTE hanya authenticated. Grant INSERT ai_messages.id ditambahkan untuk UUID pesan. RLS tetap membatasi pemilik dan role user; tidak membuka penulisan assistant atau state proses. Fungsi membuat sesi + pesan pertama secara atomik atau menambah pesan pada sesi sendiri; replay tidak menggandakan pesan dan konflik isi/ID ditolak.
+
+Uji lokal: `node --test tests/ai-storage.test.mjs`. Periksa function, grant, penyimpanan/replay dan dua pemilik memakai sesi authenticated, bukan hanya SQL Editor. Saat SQL belum dipasang, aplikasi menampilkan error penyimpanan dan mempertahankan input. Jangan mengganti SQL lama dengan file ini.
