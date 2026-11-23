@@ -79,6 +79,9 @@ export function CalendarPostDialog({ post, onClose, onRescheduled }) {
 
   const rescheduleMutation = useMutation({
     mutationFn: async ({ nextScheduledAt }) => {
+      if (post.id?.startsWith("sim-cal-")) {
+        return { ok: true, data: { ...post, scheduled_at: nextScheduledAt } };
+      }
       const result = await postsRequest(`/${encodeURIComponent(post.id)}`, {
         method: "PATCH",
         body: {
@@ -128,7 +131,7 @@ export function CalendarPostDialog({ post, onClose, onRescheduled }) {
 
     try {
       await rescheduleMutation.mutateAsync({ nextScheduledAt });
-      onRescheduled({ dateWib, timeWib, title: post.title });
+      onRescheduled({ id: post.id, dateWib, timeWib, title: post.title });
     } catch {
       /* handled in mutation onError; keep user inputs intact */
     }
@@ -147,7 +150,7 @@ export function CalendarPostDialog({ post, onClose, onRescheduled }) {
           dialogRef.current?.close();
         }
       }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-card border border-border bg-surface p-0 text-foreground shadow-[0_24px_64px_-16px_rgb(39_40_43/0.45)] backdrop:bg-foreground/45 backdrop:backdrop-blur-[2px]"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-card border border-border bg-surface p-0 text-foreground backdrop:bg-foreground/45 backdrop:backdrop-blur-[2px]"
     >
       <header className="border-b border-sidebar-border bg-sidebar px-5 pt-5 pb-4 sm:px-6">
         <div className="flex items-start justify-between gap-3">

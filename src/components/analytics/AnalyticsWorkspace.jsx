@@ -93,7 +93,6 @@ export function AnalyticsWorkspace({ initialTodayWib }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-muted">Sumber Data:</span>
           <div
             role="group"
             aria-label="Sumber data analitik"
@@ -124,7 +123,7 @@ export function AnalyticsWorkspace({ initialTodayWib }) {
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-3 text-sm text-foreground shadow-sm"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-3 text-sm text-foreground"
         >
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -169,7 +168,7 @@ export function AnalyticsWorkspace({ initialTodayWib }) {
           <div
             role="status"
             aria-live="polite"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-3 text-sm text-foreground shadow-sm"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-3 text-sm text-foreground"
           >
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">

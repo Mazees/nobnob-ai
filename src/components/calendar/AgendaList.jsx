@@ -22,7 +22,7 @@ export function AgendaList({ items, todayWib, onSelectPost }) {
       {groups.map((group) => (
         <section
           key={group.dateWib}
-          className="rounded-card border border-border bg-surface p-4 shadow-sm"
+          className="rounded-card border border-border bg-surface p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
             <h2 className="font-primary text-lg font-bold text-foreground">
@@ -41,10 +41,10 @@ export function AgendaList({ items, todayWib, onSelectPost }) {
                 <button
                   type="button"
                   onClick={() => onSelectPost(item)}
-                  className={`flex min-h-11 w-full flex-wrap items-center justify-between gap-3 rounded-control border border-border border-l-[3px] px-3.5 py-3 text-left transition-all duration-150 hover:-translate-y-px hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+                  className={`flex min-h-11 w-full flex-wrap items-center justify-between gap-3 rounded-control border border-border border-l-[3px] px-3.5 py-3 text-left transition-all duration-150 hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
                     item.status === "uploaded"
-                      ? "border-l-success bg-success-soft/50 hover:bg-success-soft"
-                      : "border-l-warning bg-warning-soft/50 hover:bg-warning-soft"
+                      ? "border-l-success bg-surface hover:bg-background/80"
+                      : "border-l-warning bg-surface hover:bg-background/80"
                   }`}
                 >
                   <div className="min-w-0 flex-1">

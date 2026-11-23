@@ -23,7 +23,7 @@ function DayAgenda({ dateWib, todayWib, items, onSelectPost }) {
   return (
     <section
       aria-label="Agenda tanggal terpilih"
-      className="rounded-card border border-border bg-surface p-4 shadow-sm"
+      className="rounded-card border border-border bg-surface p-4"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -57,7 +57,7 @@ function DayAgenda({ dateWib, todayWib, items, onSelectPost }) {
               <button
                 type="button"
                 onClick={() => onSelectPost(item)}
-                className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-control border border-border border-l-[3px] bg-surface px-3 py-2.5 text-left transition-all duration-150 hover:-translate-y-px hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+                className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-control border border-border border-l-[3px] bg-surface px-3 py-2.5 text-left transition-all duration-150 hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
                   item.status === "uploaded"
                     ? "border-l-success hover:bg-background/80"
                     : "border-l-warning hover:bg-background/80"
@@ -117,7 +117,7 @@ export function CalendarSidePanel({
             label="Terjadwal"
             count={monthCounts.scheduled}
             tone={{
-              surface: "border-border bg-surface shadow-sm",
+              surface: "border-border bg-surface",
               label: "text-muted",
               count: "text-warning",
             }}
@@ -126,7 +126,7 @@ export function CalendarSidePanel({
             label="Sudah Upload"
             count={monthCounts.uploaded}
             tone={{
-              surface: "border-border bg-surface shadow-sm",
+              surface: "border-border bg-surface",
               label: "text-muted",
               count: "text-success",
             }}

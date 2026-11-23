@@ -50,7 +50,7 @@ export function MiniCalendar({
   return (
     <section
       aria-label="Kalender mini"
-      className="rounded-card border border-border bg-surface p-4 shadow-sm"
+      className="rounded-card border border-border bg-surface p-4"
     >
       <div className="flex items-center justify-between gap-2">
         <button
@@ -93,7 +93,7 @@ export function MiniCalendar({
           const isSelected = cell.ymd === selectedDateWib;
 
           const badgeTone = isSelected
-            ? "bg-primary font-bold text-primary-foreground shadow-sm"
+            ? "bg-primary font-bold text-primary-foreground"
             : cell.isTodayWib
               ? "bg-accent font-bold text-primary ring-2 ring-primary/45 ring-inset"
               : cell.inCurrentMonth

@@ -12,8 +12,8 @@ const OUT_OF_MONTH_STYLE = {
 
 function pillTone(status) {
   return status === "uploaded"
-    ? "border-l-success bg-success-soft hover:bg-success-soft hover:shadow-sm"
-    : "border-l-warning bg-warning-soft hover:bg-warning-soft hover:shadow-sm";
+    ? "border-l-success bg-success-soft hover:bg-success-soft"
+    : "border-l-warning bg-warning-soft hover:bg-warning-soft";
 }
 
 function timeTone(status) {
@@ -28,7 +28,7 @@ export function MonthGrid({
   onSelectPost,
 }) {
   return (
-    <div className="overflow-hidden rounded-card border border-border bg-surface shadow-sm">
+    <div className="overflow-hidden rounded-card border border-border bg-surface">
       <div className="grid grid-cols-7 border-b border-border bg-sidebar-surface text-center text-xs font-semibold text-sidebar-foreground">
         {WEEKDAY_HEADERS.map((day) => (
           <div key={day} className="px-2 py-2.5">

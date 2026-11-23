@@ -76,7 +76,7 @@ export function AnalyticsKpiGrid({
         {METRIC_CONFIGS.map((metric) => (
           <div
             key={metric.key}
-            className="min-h-[124px] animate-pulse rounded-card border border-border bg-surface p-4 shadow-sm"
+            className="min-h-[124px] animate-pulse rounded-card border border-border bg-surface p-4"
           >
             <div className="h-4 w-20 rounded bg-background" />
             <div className="mt-4 h-8 w-28 rounded bg-background" />
@@ -109,8 +109,8 @@ export function AnalyticsKpiGrid({
             onClick={() => onSelectMetric(metric.key)}
             className={`group flex min-h-[124px] flex-col justify-between rounded-card border bg-surface p-4 text-left transition-all ${
               isActive
-                ? "border-primary ring-2 ring-primary/25 shadow-sm"
-                : "border-border hover:border-primary/40 hover:shadow-sm"
+                ? "border-primary ring-2 ring-primary/25"
+                : "border-border hover:border-primary/40"
             }`}
           >
             <div className="flex w-full items-center justify-between gap-2">
