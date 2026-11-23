@@ -29,7 +29,9 @@
 - `src/app/api/calendar/route.js` — Route Handler `GET /api/calendar` berbasis `requireUser()`, `success()`, dan `failure()`.
 - `src/app/dashboard/calendar/page.jsx` — Halaman `/dashboard/calendar` di dalam `<Suspense>` + `connection()` mewarisi `src/app/dashboard/layout.jsx`.
 - `src/components/calendar/CalendarWorkspace.jsx` — Orkestrasi tampilan Bulan/Agenda dengan TanStack Query, navigasi bulan, filter status, dan umpan balik loading/sukses/error.
-- `src/components/calendar/MonthGrid.jsx` — Grid kalender 7 kolom (Senin–Minggu) + daftar jadwal tanggal terpilih.
+- `src/components/calendar/MiniCalendar.jsx` — Kalender mini 7 kolom di panel samping (penanda titik status, lencana tanggal terpilih, cincin hari ini WIB, panah bulan).
+- `src/components/calendar/CalendarSidePanel.jsx` — Panel samping kanan (`lg:`): kalender mini, dua ubin ringkasan bulan (Terjadwal / Sudah Upload dari item bulan aktif), CTA `+ Buat Post` ke `/dashboard/posts` (dialog pembuatan Post berada di halaman Posts; rute `/dashboard/posts/new` tidak ada), dan agenda tanggal terpilih yang membuka `CalendarPostDialog`.
+- `src/components/calendar/MonthGrid.jsx` — Grid kalender 7 kolom (arsiran diagonal untuk hari di luar bulan, pil jadwal dengan aksen kiri `border-l-[3px]` per status, tombol `+N lagi` memilih tanggal; Senin–Minggu); daftar tanggal terpilih kini ada di `CalendarSidePanel`.
 - `src/components/calendar/AgendaList.jsx` — Tampilan agenda kronologis dikelompokkan per tanggal WIB.
 - `src/components/calendar/CalendarPostDialog.jsx` — Modal detail Post, tautan ke `/dashboard/posts/[id]` & `/edit`, dan form ubah jadwal via `PATCH /api/posts/[id]` + `invalidatePosts`.
 - `src/components/WorkspaceShell.jsx` — Menambahkan `href: "/dashboard/calendar"` pada item menu Calendar.
@@ -45,4 +47,5 @@
 - `node --test tests/calendar.test.mjs`: **5/5 test lolos** (batas tengah malam WIB ↔ UTC, kompatibilitas `buildWibIsoTimestamp` dengan `updatePostSchema`, grid bulan Senin–Minggu, validasi query `422`, `video_id` 64-bit string + `updated_at` mentah, dan scoping `.eq("user_id", userId)` serta pemetaan error DB `403`/`503` pada `createCalendarService`).
 - `npm.cmd run lint`: **lolos** tanpa error atau warning.
 - `npm.cmd run build`: **lolos** (`next build` Next.js `16.4.6` Turbopack dengan `cacheComponents: true`, `partialPrefetching: true`, & `reactCompiler: true`; rute `◐ /dashboard/calendar` dan `ƒ /api/calendar` terdaftar).
+- **Polesan UI (2026-11-23):** layout 2 kolom desktop (utama + panel samping, bertumpuk di ponsel dengan target sentuh >= 44px), tanpa drag-and-drop dan tanpa fitur di luar scope S2-06.
 - **Belum diuji:** alur login Google + onboarding aktif dengan `.env.local` terisi, pembacaan/mutasi `public.posts` nyata di Supabase, verifikasi visual desktop/ponsel browser terautentikasi (screenshot `.png`), serta uji E2E `PATCH /api/posts/[id]` live.

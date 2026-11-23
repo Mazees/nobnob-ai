@@ -22,7 +22,7 @@ export function AgendaList({ items, todayWib, onSelectPost }) {
       {groups.map((group) => (
         <section
           key={group.dateWib}
-          className="rounded-card border border-border bg-surface p-4"
+          className="rounded-card border border-border bg-surface p-4 shadow-sm"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
             <h2 className="font-primary text-lg font-bold text-foreground">
@@ -41,11 +41,21 @@ export function AgendaList({ items, todayWib, onSelectPost }) {
                 <button
                   type="button"
                   onClick={() => onSelectPost(item)}
-                  className="flex w-full flex-wrap items-center justify-between gap-3 rounded-control border border-border bg-background px-3.5 py-3 text-left transition-colors hover:bg-accent"
+                  className={`flex min-h-11 w-full flex-wrap items-center justify-between gap-3 rounded-control border border-border border-l-[3px] px-3.5 py-3 text-left transition-all duration-150 hover:-translate-y-px hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+                    item.status === "uploaded"
+                      ? "border-l-success bg-success-soft/50 hover:bg-success-soft"
+                      : "border-l-warning bg-warning-soft/50 hover:bg-warning-soft"
+                  }`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-bold text-primary">
+                      <span
+                        className={`text-xs font-bold tabular-nums ${
+                          item.status === "uploaded"
+                            ? "text-success"
+                            : "text-warning"
+                        }`}
+                      >
                         {item.scheduled_time_wib} WIB
                       </span>
                       <StatusBadge status={item.status} />
