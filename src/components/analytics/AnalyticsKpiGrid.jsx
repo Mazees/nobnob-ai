@@ -76,11 +76,11 @@ export function AnalyticsKpiGrid({
         {METRIC_CONFIGS.map((metric) => (
           <div
             key={metric.key}
-            className={`min-h-[124px] animate-pulse rounded-card border border-border p-4 ${metric.cardBg}`}
+            className="min-h-[124px] animate-pulse rounded-card border border-border bg-surface p-4 shadow-sm"
           >
-            <div className="h-4 w-20 rounded bg-surface/70" />
-            <div className="mt-4 h-8 w-28 rounded bg-surface/80" />
-            <div className="mt-3 h-3 w-36 rounded bg-surface/60" />
+            <div className="h-4 w-20 rounded bg-background" />
+            <div className="mt-4 h-8 w-28 rounded bg-background" />
+            <div className="mt-3 h-3 w-36 rounded bg-background" />
           </div>
         ))}
       </section>
@@ -107,15 +107,15 @@ export function AnalyticsKpiGrid({
             type="button"
             aria-pressed={isActive}
             onClick={() => onSelectMetric(metric.key)}
-            className={`group flex min-h-[124px] flex-col justify-between rounded-card border p-4 text-left transition-all ${metric.cardBg} ${
+            className={`group flex min-h-[124px] flex-col justify-between rounded-card border bg-surface p-4 text-left transition-all ${
               isActive
-                ? "border-primary ring-2 ring-primary/25"
-                : "border-border hover:border-primary/40"
+                ? "border-primary ring-2 ring-primary/25 shadow-sm"
+                : "border-border hover:border-primary/40 hover:shadow-sm"
             }`}
           >
             <div className="flex w-full items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
-                <span className="grid size-8 place-items-center rounded-control border border-border/70 bg-surface/85">
+                <span className="grid size-8 place-items-center rounded-control border border-border/70 bg-background/60">
                   <MetricIcon metricKey={metric.key} />
                 </span>
                 <span>{metric.label}</span>
@@ -126,7 +126,7 @@ export function AnalyticsKpiGrid({
                   Aktif di grafik
                 </span>
               ) : (
-                <span className="rounded-full border border-border/70 bg-surface/70 px-2.5 py-0.5 text-[11px] font-medium text-muted group-hover:text-foreground">
+                <span className="rounded-full border border-border/70 bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted group-hover:text-foreground">
                   Pilih
                 </span>
               )}

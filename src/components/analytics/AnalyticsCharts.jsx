@@ -550,8 +550,8 @@ export function AnalyticsCharts({
                   onClick={() => onSelectMetric(metric.key)}
                   className={`min-h-11 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
                     activeMetric === metric.key
-                      ? "border-primary bg-accent text-primary"
-                      : "border-border bg-background text-muted hover:text-foreground"
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-surface text-muted hover:text-foreground"
                   }`}
                 >
                   {metric.label}

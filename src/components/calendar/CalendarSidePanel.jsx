@@ -57,10 +57,10 @@ function DayAgenda({ dateWib, todayWib, items, onSelectPost }) {
               <button
                 type="button"
                 onClick={() => onSelectPost(item)}
-                className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-control border border-border border-l-[3px] px-3 py-2.5 text-left transition-all duration-150 hover:-translate-y-px hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+                className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-control border border-border border-l-[3px] bg-surface px-3 py-2.5 text-left transition-all duration-150 hover:-translate-y-px hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
                   item.status === "uploaded"
-                    ? "border-l-success bg-success-soft/60 hover:bg-success-soft"
-                    : "border-l-warning bg-warning-soft/60 hover:bg-warning-soft"
+                    ? "border-l-success hover:bg-background/80"
+                    : "border-l-warning hover:bg-background/80"
                 }`}
               >
                 <span className="min-w-0">
@@ -117,8 +117,8 @@ export function CalendarSidePanel({
             label="Terjadwal"
             count={monthCounts.scheduled}
             tone={{
-              surface: "border-warning/20 bg-warning-soft",
-              label: "text-warning",
+              surface: "border-border bg-surface shadow-sm",
+              label: "text-muted",
               count: "text-warning",
             }}
           />
@@ -126,8 +126,8 @@ export function CalendarSidePanel({
             label="Sudah Upload"
             count={monthCounts.uploaded}
             tone={{
-              surface: "border-success/20 bg-success-soft",
-              label: "text-success",
+              surface: "border-border bg-surface shadow-sm",
+              label: "text-muted",
               count: "text-success",
             }}
           />
