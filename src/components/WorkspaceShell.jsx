@@ -43,6 +43,7 @@ const sections = [
   },
   {
     label: "Analytics",
+    href: "/dashboard/analytics",
     icon: (
       <Icon>
         <path d="M4 4v16h16M8 16v-3m4 3V9m4 7V6" />
