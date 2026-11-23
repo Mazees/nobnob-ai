@@ -26,6 +26,7 @@ const sections = [
   },
   {
     label: "Calendar",
+    href: "/dashboard/calendar",
     icon: (
       <Icon>
         <path d="M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-11 5h2m3 0h2" />
