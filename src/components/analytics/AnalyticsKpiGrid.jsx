@@ -46,23 +46,8 @@ function MetricIcon({ metricKey }) {
   );
 }
 
-function getMetricContextLabel(breakdown, coverageStatus) {
-  if (!breakdown || coverageStatus === "empty") {
-    return "Belum ada video pada rentang";
-  }
-  if (breakdown.status === "complete") {
-    return `Lengkap · ${breakdown.availableCount} video tertaut`;
-  }
-  if (breakdown.status === "partial") {
-    const total = breakdown.availableCount + breakdown.missingCount;
-    return `Sebagian · ${breakdown.availableCount} dari ${total} video`;
-  }
-  return "Belum tersedia (menunggu sinkronisasi)";
-}
-
 export function AnalyticsKpiGrid({
   totals,
-  coverage,
   activeMetric,
   onSelectMetric,
   loading = false,
@@ -76,18 +61,15 @@ export function AnalyticsKpiGrid({
         {METRIC_CONFIGS.map((metric) => (
           <div
             key={metric.key}
-            className="min-h-[124px] animate-pulse rounded-card border border-border bg-surface p-4"
+            className="animate-pulse rounded-card border border-border bg-surface p-3.5"
           >
             <div className="h-4 w-20 rounded bg-background" />
-            <div className="mt-4 h-8 w-28 rounded bg-background" />
-            <div className="mt-3 h-3 w-36 rounded bg-background" />
+            <div className="mt-3 h-7 w-24 rounded bg-background" />
           </div>
         ))}
       </section>
     );
   }
-
-  const coverageStatus = coverage?.status ?? "empty";
 
   return (
     <section
@@ -96,10 +78,8 @@ export function AnalyticsKpiGrid({
     >
       {METRIC_CONFIGS.map((metric) => {
         const value = totals?.[metric.key] ?? null;
-        const breakdown = coverage?.metrics?.[metric.key];
         const isActive = activeMetric === metric.key;
         const isUnavailable = value === null || value === undefined;
-        const contextLabel = getMetricContextLabel(breakdown, coverageStatus);
 
         return (
           <button
@@ -107,44 +87,22 @@ export function AnalyticsKpiGrid({
             type="button"
             aria-pressed={isActive}
             onClick={() => onSelectMetric(metric.key)}
-            className={`group flex min-h-[124px] flex-col justify-between rounded-card border bg-surface p-4 text-left transition-all ${
+            className={`group flex flex-col justify-between rounded-card border bg-surface p-3.5 text-left transition-colors ${
               isActive
-                ? "border-primary ring-2 ring-primary/25"
+                ? "border-primary ring-1 ring-primary/25"
                 : "border-border hover:border-primary/40"
             }`}
           >
-            <div className="flex w-full items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
-                <span className="grid size-8 place-items-center rounded-control border border-border/70 bg-background/60">
-                  <MetricIcon metricKey={metric.key} />
-                </span>
-                <span>{metric.label}</span>
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-muted group-hover:text-foreground">
+              <span className="grid size-7 place-items-center rounded-control border border-border/70 bg-background/60">
+                <MetricIcon metricKey={metric.key} />
               </span>
+              <span>{metric.label}</span>
+            </span>
 
-              {isActive ? (
-                <span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-semibold text-primary-foreground">
-                  Aktif di grafik
-                </span>
-              ) : (
-                <span className="rounded-full border border-border/70 bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted group-hover:text-foreground">
-                  Pilih
-                </span>
-              )}
-            </div>
-
-            <div className="mt-3">
-              {isUnavailable ? (
-                <p className="font-primary text-2xl font-bold tracking-tight text-muted tabular-nums">
-                  Belum tersedia
-                </p>
-              ) : (
-                <p className="font-primary text-3xl font-bold tracking-tight text-foreground tabular-nums">
-                  {formatMetricValue(value)}
-                </p>
-              )}
-            </div>
-
-            <p className="mt-2 text-xs text-muted">{contextLabel}</p>
+            <p className="mt-2.5 font-primary text-2xl font-bold tracking-tight text-foreground tabular-nums">
+              {isUnavailable ? "-" : formatMetricValue(value)}
+            </p>
           </button>
         );
       })}

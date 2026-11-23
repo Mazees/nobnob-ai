@@ -28,39 +28,17 @@ const PLOT_WIDTH = SVG_WIDTH - PAD_LEFT - PAD_RIGHT;
 const PLOT_HEIGHT = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
 const BASELINE_Y = PAD_TOP + PLOT_HEIGHT;
 
-function ChartEmptyState({
-  title,
-  description,
-  showLiveAction = false,
-  onSwitchToSimulation,
-  isSimulation = false,
-}) {
+function ChartEmptyState({ title }) {
   return (
-    <div className="flex min-h-[244px] flex-col items-center justify-center rounded-control border border-dashed border-border bg-background/60 px-5 py-8 text-center">
-      <p className="font-primary text-base font-bold text-foreground">{title}</p>
-      <p className="mt-1.5 max-w-md text-xs leading-relaxed text-muted">
-        {description}
-      </p>
-      {showLiveAction && !isSimulation && onSwitchToSimulation && (
-        <button
-          type="button"
-          onClick={onSwitchToSimulation}
-          className="mt-4 inline-flex min-h-11 items-center rounded-control border border-primary/30 bg-accent px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-sidebar-active"
-        >
-          Pratinjau dengan Simulasi S1-07 →
-        </button>
-      )}
+    <div className="flex min-h-[200px] items-center justify-center rounded-control border border-dashed border-border bg-background/40 px-4 py-6 text-center">
+      <p className="text-xs text-muted">{title}</p>
     </div>
   );
 }
 
 function DayReadoutStrip({ activeBucket, metricConfig }) {
   if (!activeBucket) {
-    return (
-      <p className="min-h-6 text-xs text-muted">
-        Arahkan kursor atau pilih titik tanggal pada grafik untuk melihat rincian hari WIB.
-      </p>
-    );
+    return null;
   }
 
   const metricVal = activeBucket[metricConfig.key];
@@ -68,17 +46,15 @@ function DayReadoutStrip({ activeBucket, metricConfig }) {
     activeBucket.uploadsCount > 0 && !activeBucket.hasMetrics;
 
   return (
-    <div className="flex min-h-6 flex-wrap items-center justify-between gap-2 rounded-control bg-background px-3 py-1.5 text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-background px-2.5 py-1 text-xs">
       <span className="font-semibold text-foreground">
-        {activeBucket.labelId} (WIB)
+        {activeBucket.labelId}
       </span>
       <span className="flex flex-wrap items-center gap-3 text-muted tabular-nums">
-        <span>
-          {activeBucket.uploadsCount} video diunggah
-        </span>
+        <span>{activeBucket.uploadsCount} video</span>
         <strong className="text-foreground">
           {metricConfig.label}:{" "}
-          {metricMissing ? "Belum tersedia" : formatMetricValue(metricVal)}
+          {metricMissing ? "-" : formatMetricValue(metricVal)}
         </strong>
       </span>
     </div>
@@ -423,8 +399,6 @@ export function AnalyticsCharts({
   onApplyCustomRange,
   onSelectMetric,
   reportData,
-  isSimulation,
-  onSwitchToSimulation,
   loading = false,
 }) {
   const [draftFrom, setDraftFrom] = useState(customFrom);
@@ -444,10 +418,6 @@ export function AnalyticsCharts({
     typeof totals[activeMetric] === "number" &&
     dailySeries.length > 0 &&
     activeMetricBreakdown?.status !== "unavailable";
-
-  const hasUnavailableUploads =
-    (totals?.linkedPostsCount ?? 0) > 0 &&
-    (totals?.[activeMetric] === null || activeMetricBreakdown?.status === "unavailable");
 
   const maxDailyValue = dailySeries.reduce((max, bucket) => {
     const val = typeof bucket[activeMetric] === "number" ? bucket[activeMetric] : 0;
@@ -500,74 +470,62 @@ export function AnalyticsCharts({
     onApplyCustomRange(draftFrom, draftTo);
   }
 
-  const partialMissingDays = dailySeries.some(
-    (bucket) => bucket.uploadsCount > 0 && !bucket.hasMetrics,
-  );
-
   return (
     <section aria-label="Filter tanggal unggah dan grafik analitik" className="grid gap-4">
-      <div className="rounded-card border border-border bg-surface p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-muted">
-              Periode Tanggal Unggah (WIB):
-            </span>
-            <div
-              role="group"
-              aria-label="Filter periode analitik"
-              className="inline-flex flex-wrap rounded-control border border-border bg-background p-1"
-            >
-              {PERIOD_OPTIONS.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  aria-pressed={period === option.id}
-                  onClick={() => handlePeriodClick(option.id)}
-                  className={`min-h-11 rounded-[6px] px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm ${
-                    period === option.id
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted hover:text-foreground"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+      <div className="rounded-card border border-border bg-surface px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label="Filter periode analitik"
+            className="inline-flex flex-wrap rounded-control border border-border bg-background p-0.5"
+          >
+            {PERIOD_OPTIONS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={period === option.id}
+                onClick={() => handlePeriodClick(option.id)}
+                className={`h-8 rounded-[6px] px-3 text-xs font-semibold transition-colors ${
+                  period === option.id
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-muted">Metrik Grafik:</span>
-            <div
-              role="group"
-              aria-label="Pilih metrik grafik"
-              className="flex flex-wrap gap-1.5"
-            >
-              {METRIC_CONFIGS.map((metric) => (
-                <button
-                  key={metric.key}
-                  type="button"
-                  aria-pressed={activeMetric === metric.key}
-                  onClick={() => onSelectMetric(metric.key)}
-                  className={`min-h-11 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
-                    activeMetric === metric.key
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-surface text-muted hover:text-foreground"
-                  }`}
-                >
-                  {metric.label}
-                </button>
-              ))}
-            </div>
+          <div
+            role="group"
+            aria-label="Pilih metrik grafik"
+            className="flex flex-wrap gap-1.5"
+          >
+            {METRIC_CONFIGS.map((metric) => (
+              <button
+                key={metric.key}
+                type="button"
+                aria-pressed={activeMetric === metric.key}
+                onClick={() => onSelectMetric(metric.key)}
+                className={`h-8 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                  activeMetric === metric.key
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-surface text-muted hover:text-foreground"
+                }`}
+              >
+                {metric.label}
+              </button>
+            ))}
           </div>
         </div>
 
         {period === "custom" && (
           <form
             onSubmit={handleCustomSubmit}
-            className="mt-4 flex flex-wrap items-end gap-3 border-t border-border pt-4"
+            className="mt-2.5 flex flex-wrap items-end gap-2.5 border-t border-border pt-2.5"
           >
             <label className="grid gap-1 text-xs font-medium text-foreground">
-              <span>Dari tanggal (WIB)</span>
+              <span>Dari</span>
               <input
                 type="date"
                 value={draftFrom}
@@ -575,11 +533,11 @@ export function AnalyticsCharts({
                   setDraftFrom(event.target.value);
                   setRangeError("");
                 }}
-                className="min-h-11 rounded-control border border-border bg-surface px-3 py-2 text-sm"
+                className="h-8 rounded-control border border-border bg-surface px-2.5 text-xs"
               />
             </label>
             <label className="grid gap-1 text-xs font-medium text-foreground">
-              <span>Sampai tanggal (WIB)</span>
+              <span>Sampai</span>
               <input
                 type="date"
                 value={draftTo}
@@ -587,14 +545,14 @@ export function AnalyticsCharts({
                   setDraftTo(event.target.value);
                   setRangeError("");
                 }}
-                className="min-h-11 rounded-control border border-border bg-surface px-3 py-2 text-sm"
+                className="h-8 rounded-control border border-border bg-surface px-2.5 text-xs"
               />
             </label>
             <button
               type="submit"
-              className="min-h-11 rounded-control bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
+              className="h-8 rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
             >
-              Terapkan Rentang
+              Terapkan
             </button>
             {rangeError && (
               <p role="alert" className="w-full text-xs font-medium text-danger">
@@ -603,41 +561,16 @@ export function AnalyticsCharts({
             )}
           </form>
         )}
-
-        {periodInfo && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs text-muted">
-            <span>
-              Menampilkan jendela{" "}
-              <strong className="text-foreground">
-                {periodInfo.fromWib} s.d. {periodInfo.toWib}
-              </strong>{" "}
-              ({periodInfo.daysCount} hari WIB)
-            </span>
-            <span>
-              {coverage?.labelId ?? "Memuat cakupan data…"}
-            </span>
-          </div>
-        )}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <article className="flex flex-col justify-between gap-3 rounded-card border border-border bg-surface p-4 sm:p-5">
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-primary text-lg font-bold text-foreground">
-                Distribusi {metricConfig.label} Harian
-              </h2>
-              <span className="rounded-full bg-background px-2.5 py-0.5 text-[11px] font-semibold text-muted">
-                Per tanggal unggah WIB
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs text-muted">
-              Total metrik terkini dari video tertaut yang diunggah pada setiap hari WIB.
-            </p>
-          </div>
+        <article className="flex flex-col justify-between gap-3 rounded-card border border-border bg-surface p-4">
+          <h2 className="font-primary text-base font-bold text-foreground">
+            Distribusi {metricConfig.label} Harian
+          </h2>
 
           {loading && !reportData ? (
-            <div className="min-h-[244px] animate-pulse rounded-control bg-background" />
+            <div className="min-h-[200px] animate-pulse rounded-control bg-background" />
           ) : hasAnyMetricData ? (
             <>
               <DailyBarChart
@@ -650,42 +583,18 @@ export function AnalyticsCharts({
               />
               <DayReadoutStrip activeBucket={activeBucket} metricConfig={metricConfig} />
             </>
-          ) : hasUnavailableUploads ? (
-            <ChartEmptyState
-              title={`Statistik ${metricConfig.label} belum tersedia`}
-              description={`Ditemukan ${totals.linkedPostsCount} video tertaut pada rentang ini, tetapi nilai ${metricConfig.label} dari TikTok belum tersedia atau belum disinkronkan.`}
-              showLiveAction
-              isSimulation={isSimulation}
-              onSwitchToSimulation={onSwitchToSimulation}
-            />
           ) : (
-            <ChartEmptyState
-              title="Belum ada video pada rentang ini"
-              description="Tidak ada video tertaut yang diunggah pada rentang tanggal WIB yang dipilih. Coba pilih rentang 30 Hari atau Rentang Khusus."
-              showLiveAction
-              isSimulation={isSimulation}
-              onSwitchToSimulation={onSwitchToSimulation}
-            />
+            <ChartEmptyState title="Belum ada data pada periode ini." />
           )}
         </article>
 
-        <article className="flex flex-col justify-between gap-3 rounded-card border border-border bg-surface p-4 sm:p-5">
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-primary text-lg font-bold text-foreground">
-                Tren {metricConfig.label} per Tanggal Unggah
-              </h2>
-              <span className="rounded-full bg-background px-2.5 py-0.5 text-[11px] font-semibold text-muted">
-                Seri {dailySeries.length || (period === "7d" ? 7 : 30)} hari WIB
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs text-muted">
-              Perbandingan capaian metrik terkini antartanggal unggah (bukan riwayat pertumbuhan harian masa lalu).
-            </p>
-          </div>
+        <article className="flex flex-col justify-between gap-3 rounded-card border border-border bg-surface p-4">
+          <h2 className="font-primary text-base font-bold text-foreground">
+            Tren {metricConfig.label}
+          </h2>
 
           {loading && !reportData ? (
-            <div className="min-h-[244px] animate-pulse rounded-control bg-background" />
+            <div className="min-h-[200px] animate-pulse rounded-control bg-background" />
           ) : hasAnyMetricData ? (
             <>
               <DailyTrendChart
@@ -698,31 +607,11 @@ export function AnalyticsCharts({
               />
               <DayReadoutStrip activeBucket={activeBucket} metricConfig={metricConfig} />
             </>
-          ) : hasUnavailableUploads ? (
-            <ChartEmptyState
-              title={`Tren ${metricConfig.label} menunggu data TikTok`}
-              description="Nilai metrik tidak diestimasi atau diisi nol palsu sebelum data sinkronisasi TikTok diterima."
-              showLiveAction
-              isSimulation={isSimulation}
-              onSwitchToSimulation={onSwitchToSimulation}
-            />
           ) : (
-            <ChartEmptyState
-              title="Grafik tren masih kosong"
-              description="Grafik akan terisi otomatis setelah ada Post berstatus Sudah Upload dengan tautan video TikTok pada periode ini."
-              showLiveAction
-              isSimulation={isSimulation}
-              onSwitchToSimulation={onSwitchToSimulation}
-            />
+            <ChartEmptyState title="Belum ada data pada periode ini." />
           )}
         </article>
       </div>
-
-      {hasAnyMetricData && partialMissingDays && (
-        <p className="text-xs text-muted">
-          Catatan: Penanda kuning menandakan ada video yang diunggah pada tanggal WIB tersebut namun metriknya belum tersedia dari TikTok.
-        </p>
-      )}
     </section>
   );
 }

@@ -48,7 +48,7 @@ export function MonthGrid({
             <div
               key={cell.ymd}
               style={cell.inCurrentMonth ? undefined : OUT_OF_MONTH_STYLE}
-              className={`relative min-h-[72px] border-b border-border p-1.5 transition-colors sm:min-h-[124px] sm:p-2 ${
+              className={`relative min-h-[72px] min-w-0 overflow-hidden border-b border-border p-1.5 transition-colors sm:min-h-[120px] sm:p-2 ${
                 index % 7 === 6 ? "" : "border-r"
               } ${
                 cell.inCurrentMonth
@@ -56,7 +56,7 @@ export function MonthGrid({
                   : "bg-background text-muted/70"
               } ${isSelected ? "z-10 ring-2 ring-inset ring-primary" : ""}`}
             >
-              {/* Mobile: whole cell is the tap target (>= 44px). */}
+              {/* Mobile: whole cell is the tap target. */}
               <button
                 type="button"
                 tabIndex={-1}
@@ -71,7 +71,7 @@ export function MonthGrid({
                   onClick={() => onSelectDate(cell.ymd)}
                   aria-label={`Pilih tanggal ${formatYmdLabelId(cell.ymd)} (${dayItems.length} jadwal)`}
                   aria-pressed={isSelected}
-                  className={`inline-flex size-8 items-center justify-center rounded-full text-xs font-semibold transition-colors sm:size-7 ${
+                  className={`inline-flex size-7 items-center justify-center rounded-full text-xs font-semibold transition-colors ${
                     cell.isTodayWib
                       ? "bg-primary text-primary-foreground"
                       : isSelected
@@ -97,32 +97,32 @@ export function MonthGrid({
                 )}
               </div>
 
-              <ul className="relative mt-1.5 hidden gap-1 sm:grid">
+              <ul className="relative mt-1.5 hidden min-w-0 flex-col gap-1 sm:flex">
                 {visibleDesktop.map((item) => (
-                  <li key={item.id}>
+                  <li key={item.id} className="min-w-0">
                     <button
                       type="button"
                       onClick={() => onSelectPost(item)}
                       title={`${item.scheduled_time_wib} WIB · ${item.title}`}
-                      className={`flex w-full items-center gap-1.5 rounded-[6px] border border-transparent border-l-[3px] px-1.5 py-1 text-left text-[11px] leading-tight transition-all duration-150 hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${pillTone(item.status)}`}
+                      className={`flex w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-[6px] border border-transparent border-l-[3px] px-1.5 py-1 text-left text-[11px] leading-tight transition-colors ${pillTone(item.status)}`}
                     >
                       <span
                         className={`shrink-0 font-bold tabular-nums ${timeTone(item.status)}`}
                       >
                         {item.scheduled_time_wib}
                       </span>
-                      <span className="min-w-0 truncate font-medium text-foreground">
+                      <span className="min-w-0 flex-1 truncate font-medium text-foreground">
                         {item.title}
                       </span>
                     </button>
                   </li>
                 ))}
                 {extraCount > 0 && (
-                  <li>
+                  <li className="min-w-0">
                     <button
                       type="button"
                       onClick={() => onSelectDate(cell.ymd)}
-                      className="w-full rounded-[6px] px-1.5 py-0.5 text-left text-[11px] font-semibold text-primary transition-colors hover:bg-accent"
+                      className="w-full truncate rounded-[6px] px-1.5 py-0.5 text-left text-[11px] font-semibold text-primary transition-colors hover:bg-accent"
                     >
                       +{extraCount} lagi
                     </button>

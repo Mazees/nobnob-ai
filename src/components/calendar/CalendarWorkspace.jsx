@@ -270,25 +270,21 @@ export function CalendarWorkspace({ initialMonth, initialTodayWib }) {
   }
 
   return (
-    <div className="grid gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="grid min-w-0 gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-primary text-3xl font-bold sm:text-4xl">
+          <h1 className="font-primary text-2xl font-bold sm:text-3xl">
             Calendar
           </h1>
-          <p className="mt-1 text-sm text-muted">
-            Jadwal konten dalam zona waktu{" "}
-            <strong className="text-foreground">
-              WIB (Asia/Jakarta, UTC+7)
-            </strong>
-            .
+          <p className="mt-0.5 text-xs text-muted">
+            Jadwal publikasi konten.
           </p>
         </div>
 
         <div
           role="group"
           aria-label="Mode tampilan kalender"
-          className="inline-flex rounded-control border border-border bg-surface p-1"
+          className="inline-flex rounded-control border border-border bg-surface p-0.5"
         >
           {VIEW_MODES.map((mode) => (
             <button
@@ -296,7 +292,7 @@ export function CalendarWorkspace({ initialMonth, initialTodayWib }) {
               type="button"
               aria-pressed={viewMode === mode.id}
               onClick={() => setViewMode(mode.id)}
-              className={`min-h-11 rounded-[6px] px-4 text-sm font-semibold transition-colors sm:min-h-9 ${
+              className={`h-8 rounded-[6px] px-3 text-xs font-semibold transition-colors ${
                 viewMode === mode.id
                   ? "bg-primary text-primary-foreground"
                   : "text-muted hover:text-foreground"
@@ -308,8 +304,8 @@ export function CalendarWorkspace({ initialMonth, initialTodayWib }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-3.5 py-2">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-border bg-surface px-3 py-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             aria-label="Bulan sebelumnya"
@@ -326,7 +322,7 @@ export function CalendarWorkspace({ initialMonth, initialTodayWib }) {
               setSelectedDateWib(initialTodayWib);
             }}
           >
-            Hari ini (WIB)
+            Hari ini
           </button>
           <button
             type="button"
@@ -361,40 +357,30 @@ export function CalendarWorkspace({ initialMonth, initialTodayWib }) {
         </div>
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="grid min-w-0 gap-5">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid min-w-0 gap-4">
           {notice && (
             <div
               role="status"
               aria-live="polite"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-border bg-surface px-4 py-3 text-sm font-medium text-foreground"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-border bg-surface px-3.5 py-2.5 text-xs font-medium text-foreground"
             >
               <span className="text-success">{notice}</span>
               <button
                 type="button"
                 onClick={() => setNotice("")}
                 aria-label="Tutup pemberitahuan"
-                className="min-h-11 px-2 text-xs font-semibold underline underline-offset-2 sm:min-h-0 sm:px-0"
+                className="px-2 text-xs font-semibold underline underline-offset-2"
               >
                 Tutup
               </button>
             </div>
           )}
 
-          {loading && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="rounded-control border border-border bg-surface px-4 py-2.5 text-sm text-muted"
-            >
-              Memuat jadwal kalender WIB…
-            </div>
-          )}
-
           {loadError && (
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-3 text-sm text-danger"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-3.5 py-2.5 text-xs text-danger"
             >
               <span>{loadError}</span>
               <Button
@@ -407,36 +393,16 @@ export function CalendarWorkspace({ initialMonth, initialTodayWib }) {
           )}
 
           {viewMode === "month" ? (
-            <>
-              <MonthGrid
-                grid={grid}
-                itemsByDate={itemsByDate}
-                selectedDateWib={selectedDateWib}
-                onSelectDate={setSelectedDateWib}
-                onSelectPost={setSelectedPost}
-              />
-              {!loading && !loadError && filteredItems.length === 0 && (
-                <p className="rounded-card border border-border bg-surface px-4 py-4 text-sm text-muted">
-                  Belum ada Post berstatus{" "}
-                  {statusFilter === "all"
-                    ? "Terjadwal atau Sudah Upload"
-                    : statusFilter === "scheduled"
-                      ? "Terjadwal"
-                      : "Sudah Upload"}{" "}
-                  pada bulan {formatMonthTitleId(activeMonth)}. Post berstatus{" "}
-                  <strong>Draft</strong> tidak ditampilkan di kalender.
-                </p>
-              )}
-            </>
+            <MonthGrid
+              grid={grid}
+              itemsByDate={itemsByDate}
+              selectedDateWib={selectedDateWib}
+              onSelectDate={setSelectedDateWib}
+              onSelectPost={setSelectedPost}
+            />
           ) : monthAgendaItems.length === 0 && !loading && !loadError ? (
-            <div className="rounded-card border border-border bg-surface p-6 text-center">
-              <p className="font-primary text-lg font-bold text-foreground">
-                Belum ada agenda pada {formatMonthTitleId(activeMonth)}
-              </p>
-              <p className="mt-1 text-sm text-muted">
-                Jadwalkan Post terlebih dahulu atau ubah filter status/bulan untuk
-                melihat agenda.
-              </p>
+            <div className="rounded-card border border-border bg-surface p-6 text-center text-sm text-muted">
+              Belum ada agenda pada {formatMonthTitleId(activeMonth)}.
             </div>
           ) : (
             <AgendaList

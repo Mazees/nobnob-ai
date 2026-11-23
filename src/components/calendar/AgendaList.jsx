@@ -37,11 +37,11 @@ export function AgendaList({ items, todayWib, onSelectPost }) {
 
           <ul className="mt-3 grid gap-2">
             {group.items.map((item) => (
-              <li key={item.id}>
+              <li key={item.id} className="min-w-0">
                 <button
                   type="button"
                   onClick={() => onSelectPost(item)}
-                  className={`flex min-h-11 w-full flex-wrap items-center justify-between gap-3 rounded-control border border-border border-l-[3px] px-3.5 py-3 text-left transition-all duration-150 hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+                  className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 rounded-control border border-border border-l-[3px] px-3 py-2.5 text-left transition-colors ${
                     item.status === "uploaded"
                       ? "border-l-success bg-surface hover:bg-background/80"
                       : "border-l-warning bg-surface hover:bg-background/80"

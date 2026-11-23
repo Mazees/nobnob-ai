@@ -14,7 +14,7 @@ const MINI_WEEKDAY_LABELS = [
 ];
 
 const NAV_BUTTON =
-  "grid size-11 shrink-0 place-items-center rounded-control border border-border bg-surface text-muted transition-colors hover:bg-accent hover:text-primary lg:size-9";
+  "grid size-8 shrink-0 place-items-center rounded-control border border-border bg-surface text-muted transition-colors hover:bg-accent hover:text-primary";
 
 function ChevronIcon({ direction }) {
   return (
@@ -50,7 +50,7 @@ export function MiniCalendar({
   return (
     <section
       aria-label="Kalender mini"
-      className="rounded-card border border-border bg-surface p-4"
+      className="min-w-0 rounded-card border border-border bg-surface p-3.5"
     >
       <div className="flex items-center justify-between gap-2">
         <button
