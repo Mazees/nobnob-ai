@@ -79,9 +79,6 @@ export function CalendarPostDialog({ post, onClose, onRescheduled }) {
 
   const rescheduleMutation = useMutation({
     mutationFn: async ({ nextScheduledAt }) => {
-      if (post.id?.startsWith("sim-cal-")) {
-        return { ok: true, data: { ...post, scheduled_at: nextScheduledAt } };
-      }
       const result = await postsRequest(`/${encodeURIComponent(post.id)}`, {
         method: "PATCH",
         body: {

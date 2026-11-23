@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/Controls";
 import { useWorkspace } from "@/components/WorkspaceQueryProvider";
 import { AgendaList } from "@/components/calendar/AgendaList";
@@ -30,128 +30,6 @@ const VIEW_MODES = [
 const TOOLBAR_BUTTON =
   "inline-flex h-8 items-center justify-center rounded-control border border-border bg-surface px-3 text-xs font-semibold text-foreground transition-colors hover:bg-background";
 
-const HARDCODED_CALENDAR_ITEMS = [
-  {
-    id: "sim-cal-1",
-    title: "Behind The Scenes: Racikan Kopi Susu Aren",
-    content: "Proses pembuatan menu signature NobNob dari biji kopi lokal pilihan.",
-    duration_seconds: 45,
-    caption: "Rahasia di balik manis dan gurihnya Kopi Susu Aren NobNob! ☕✨ #nobnob #kopisusu",
-    hashtags: ["#nobnob", "#kopisusu", "#kulinerlokal"],
-    scheduled_at: "2026-11-04T07:00:00.000Z",
-    scheduled_date_wib: "2026-11-04",
-    scheduled_time_wib: "14:00",
-    status: "uploaded",
-    status_label: "Sudah Upload",
-    video_url: "https://www.tiktok.com/@kedainobnob/video/7438291045678901001",
-    video_id: "7438291045678901001",
-    can_reschedule: false,
-    updated_at: "2026-11-04T07:05:00.000Z",
-  },
-  {
-    id: "sim-cal-2",
-    title: "Promo Weekend: Beli 1 Gratis 1 Croissant",
-    content: "Spesial hari Sabtu dan Minggu untuk semua varian pastry.",
-    duration_seconds: 30,
-    caption: "Jangan lewatkan promo akhir pekan ini ya gengs! 🥐🥐 #promokopi #pastry",
-    hashtags: ["#promokopi", "#pastry", "#weekendpromo"],
-    scheduled_at: "2026-11-08T03:00:00.000Z",
-    scheduled_date_wib: "2026-11-08",
-    scheduled_time_wib: "10:00",
-    status: "uploaded",
-    status_label: "Sudah Upload",
-    video_url: "https://www.tiktok.com/@kedainobnob/video/7438291045678901002",
-    video_id: "7438291045678901002",
-    can_reschedule: false,
-    updated_at: "2026-11-08T03:05:00.000Z",
-  },
-  {
-    id: "sim-cal-3",
-    title: "Tutorial Cold Brew Rumahan Gampang Banget",
-    content: "Step by step membuat cold brew segar dengan alat sederhana di rumah.",
-    duration_seconds: 60,
-    caption: "Segar dan praktis! Simak cara bikin cold brew sendiri di rumah. 🧊☕ #coldbrew #tutorialkopi",
-    hashtags: ["#coldbrew", "#tutorialkopi", "#homebarista"],
-    scheduled_at: "2026-11-13T09:30:00.000Z",
-    scheduled_date_wib: "2026-11-13",
-    scheduled_time_wib: "16:30",
-    status: "uploaded",
-    status_label: "Sudah Upload",
-    video_url: "https://www.tiktok.com/@kedainobnob/video/7438291045678901003",
-    video_id: "7438291045678901003",
-    can_reschedule: false,
-    updated_at: "2026-11-13T09:35:00.000Z",
-  },
-  {
-    id: "sim-cal-4",
-    title: "Kenalan sama Barista NobNob: Kak Rian",
-    content: "Profil singkat barista favorit pelanggan dan tips beans kopi.",
-    duration_seconds: 40,
-    caption: "Yuk kenalan sama barista kita yang selalu senyum ramah menyapa kamu! 👋😊 #baristalife",
-    hashtags: ["#baristalife", "#nobnobteam", "#humanofcoffee"],
-    scheduled_at: "2026-11-18T05:00:00.000Z",
-    scheduled_date_wib: "2026-11-18",
-    scheduled_time_wib: "12:00",
-    status: "uploaded",
-    status_label: "Sudah Upload",
-    video_url: "https://www.tiktok.com/@kedainobnob/video/7438291045678901004",
-    video_id: "7438291045678901004",
-    can_reschedule: false,
-    updated_at: "2026-11-18T05:05:00.000Z",
-  },
-  {
-    id: "sim-cal-5",
-    title: "Spill Menu Baru Edisi Akhir Tahun",
-    content: "Teaser minuman cokelat rempah hangat untuk menyambut musim hujan.",
-    duration_seconds: 35,
-    caption: "Ada yang baru nih buat nemenin sore kamu pas hujan. Kira-kira apa ya? 🍫🌧️ #menubaru",
-    hashtags: ["#menubaru", "#nobnob", "#spillmenu"],
-    scheduled_at: "2026-11-23T11:00:00.000Z",
-    scheduled_date_wib: "2026-11-23",
-    scheduled_time_wib: "18:00",
-    status: "scheduled",
-    status_label: "Terjadwal",
-    video_url: null,
-    video_id: null,
-    can_reschedule: true,
-    updated_at: "2026-11-20T04:00:00.000Z",
-  },
-  {
-    id: "sim-cal-6",
-    title: "Tips WFC Nyaman & Produktif di NobNob Cafe",
-    content: "Fasilitas colokan lengkap, wifi cepat, dan playlist santai buat nemenin kerja.",
-    duration_seconds: 50,
-    caption: "Spot WFC paling adem dan produktif di kota kamu! 💻☕ #wfccafe #workfromcafe",
-    hashtags: ["#wfccafe", "#workfromcafe", "#tempatnongkrong"],
-    scheduled_at: "2026-11-26T06:00:00.000Z",
-    scheduled_date_wib: "2026-11-26",
-    scheduled_time_wib: "13:00",
-    status: "scheduled",
-    status_label: "Terjadwal",
-    video_url: null,
-    video_id: null,
-    can_reschedule: true,
-    updated_at: "2026-11-21T02:00:00.000Z",
-  },
-  {
-    id: "sim-cal-7",
-    title: "Giveaway Voucher Ngopi NobNob 500k",
-    content: "Syarat mudah: komen menu favoritmu dan tag 3 teman nongkrong.",
-    duration_seconds: 45,
-    caption: "Mau ngopi gratis bareng bestie? Ikutan giveaway NobNob sekarang juga! 🎁🎉 #giveawaykopi",
-    hashtags: ["#giveawaykopi", "#nobnobgiveaway", "#ngopigratis"],
-    scheduled_at: "2026-11-29T12:00:00.000Z",
-    scheduled_date_wib: "2026-11-29",
-    scheduled_time_wib: "19:00",
-    status: "scheduled",
-    status_label: "Terjadwal",
-    video_url: null,
-    video_id: null,
-    can_reschedule: true,
-    updated_at: "2026-11-22T08:00:00.000Z",
-  },
-];
-
 export function CalendarWorkspace({ initialMonth, initialTodayWib }) {
   const { queryKeys } = useWorkspace();
 
@@ -161,9 +39,6 @@ export function CalendarWorkspace({ initialMonth, initialTodayWib }) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedPost, setSelectedPost] = useState(null);
   const [notice, setNotice] = useState("");
-  const [simulationItems, setSimulationItems] = useState(
-    HARDCODED_CALENDAR_ITEMS,
-  );
 
   const grid = buildMonthGridDays(activeMonth, {
     todayWib: initialTodayWib,
@@ -180,20 +55,7 @@ export function CalendarWorkspace({ initialMonth, initialTodayWib }) {
     placeholderData: keepPreviousData,
   });
 
-  const rawCalendarItems = calendarQuery.data?.data?.items;
-  const items = useMemo(() => {
-    const map = new Map();
-    for (const sim of simulationItems) {
-      map.set(sim.id, sim);
-    }
-    if (Array.isArray(rawCalendarItems)) {
-      for (const db of rawCalendarItems) {
-        map.set(db.id, db);
-      }
-    }
-    return Array.from(map.values());
-  }, [simulationItems, rawCalendarItems]);
-
+  const items = calendarQuery.data?.data?.items ?? [];
   const loading = calendarQuery.isPending || calendarQuery.isFetching;
   const loadError = calendarQuery.isError
     ? calendarQuery.error?.message ||
@@ -245,21 +107,7 @@ export function CalendarWorkspace({ initialMonth, initialTodayWib }) {
     setNotice("");
   }
 
-  function handleRescheduled({ id, dateWib, timeWib, title }) {
-    if (id?.startsWith("sim-cal-")) {
-      setSimulationItems((prev) =>
-        prev.map((item) =>
-          item.id === id
-            ? {
-                ...item,
-                scheduled_date_wib: dateWib,
-                scheduled_time_wib: timeWib,
-                scheduled_at: `${dateWib}T${timeWib}:00+07:00`,
-              }
-            : item,
-        ),
-      );
-    }
+  function handleRescheduled({ dateWib, timeWib, title }) {
     const targetMonth = dateWib.slice(0, 7);
     setActiveMonth(targetMonth);
     setSelectedDateWib(dateWib);
