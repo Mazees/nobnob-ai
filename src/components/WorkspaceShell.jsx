@@ -26,6 +26,7 @@ const sections = [
   },
   {
     label: "Calendar",
+    href: "/dashboard/calendar",
     icon: (
       <Icon>
         <path d="M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-11 5h2m3 0h2" />
@@ -42,6 +43,7 @@ const sections = [
   },
   {
     label: "Analytics",
+    href: "/dashboard/analytics",
     icon: (
       <Icon>
         <path d="M4 4v16h16M8 16v-3m4 3V9m4 7V6" />

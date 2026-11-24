@@ -27,7 +27,12 @@ function databaseError(error) {
 export function createAuthService(supabase) {
   async function getContext({ onboarding = true } = {}) {
     const { data, error } = await supabase.auth.getClaims();
-    if (error?.status >= 500 || error?.name === "AuthRetryableFetchError")
+    if (
+      error?.status >= 500 ||
+      error?.name === "AuthRetryableFetchError" ||
+      error?.name === "TimeoutError" ||
+      error?.name === "AbortError"
+    )
       throw new ApiError(
         503,
         "AUTH_UNAVAILABLE",
@@ -50,11 +55,19 @@ export function createAuthService(supabase) {
         "Silakan masuk dengan akun Google.",
       );
     const user = { id: claims.sub, email };
-    let profile = await supabase
-      .from("users")
-      .select("id,email")
-      .eq("id", user.id)
-      .maybeSingle();
+    const [initialProfile, config] = await Promise.all([
+      supabase
+        .from("users")
+        .select("id,email")
+        .eq("id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("config")
+        .select("user_id,name,description,preference")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+    ]);
+    let profile = initialProfile;
     databaseError(profile.error);
     if (!profile.data) {
       const inserted = await supabase
@@ -80,11 +93,6 @@ export function createAuthService(supabase) {
           .error,
       );
     }
-    const config = await supabase
-      .from("config")
-      .select("user_id,name,description,preference")
-      .eq("user_id", user.id)
-      .maybeSingle();
     databaseError(config.error);
     if (onboarding && !config.data)
       throw new ApiError(

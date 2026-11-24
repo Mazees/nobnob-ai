@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
+import { supabaseServerFetch } from "./fetch";
 
 export async function updateSession(request) {
   let response = NextResponse.next({ request });
@@ -33,6 +34,7 @@ export async function updateSession(request) {
   const pendingCookies = new Map();
   const pendingHeaders = new Headers();
   const supabase = createServerClient(url, key, {
+    global: { fetch: supabaseServerFetch },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(cookiesToSet, headers) {
@@ -53,6 +55,13 @@ export async function updateSession(request) {
   });
   try {
     const { data, error } = await supabase.auth.getClaims();
+    if (
+      error?.status >= 500 ||
+      error?.name === "AuthRetryableFetchError" ||
+      error?.name === "TimeoutError" ||
+      error?.name === "AbortError"
+    )
+      return protectedPage ? redirectTo("/login", "unavailable") : response;
     if (
       error ||
       !data?.claims?.sub ||
