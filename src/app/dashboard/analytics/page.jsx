@@ -7,14 +7,16 @@ export const metadata = {
   title: "Analytics | NobNob",
 };
 
-async function AnalyticsContent() {
+async function AnalyticsContent({ searchParams }) {
   await connection();
+  const params = await searchParams;
+  const initialPeriod = params?.period === "7d" ? "7d" : "30d";
   const todayWib = getTodayWib(new Date());
 
-  return <AnalyticsWorkspace initialTodayWib={todayWib} />;
+  return <AnalyticsWorkspace initialTodayWib={todayWib} initialPeriod={initialPeriod} />;
 }
 
-export default function AnalyticsPage() {
+export default function AnalyticsPage({ searchParams }) {
   return (
     <Suspense
       fallback={
@@ -28,7 +30,7 @@ export default function AnalyticsPage() {
         </div>
       }
     >
-      <AnalyticsContent />
+      <AnalyticsContent searchParams={searchParams} />
     </Suspense>
   );
 }

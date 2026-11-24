@@ -43,7 +43,7 @@ function DayReadoutStrip({ activeBucket, metricConfig }) {
 
   const metricVal = activeBucket[metricConfig.key];
   const metricMissing =
-    activeBucket.uploadsCount > 0 && !activeBucket.hasMetrics;
+    activeBucket.uploadsCount > 0 && typeof activeBucket[metricConfig.key] !== "number";
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-background px-2.5 py-1 text-xs">
@@ -114,12 +114,12 @@ function DailyBarChart({
         const ratio = scale.max > 0 ? Math.min(1, val / scale.max) : 0;
         const rawHeight = ratio * PLOT_HEIGHT;
         const hasZeroUploadMarker =
-          bucket.uploadsCount > 0 && bucket.hasMetrics && val === 0;
+          bucket.uploadsCount > 0 && typeof bucket[metricConfig.key] === "number" && val === 0;
         const barHeight =
           val > 0 ? Math.max(4, rawHeight) : hasZeroUploadMarker ? 3 : 0;
         const barY = BASELINE_Y - barHeight;
         const isActive = activeDateWib === bucket.dateWib;
-        const isMissingDay = bucket.uploadsCount > 0 && !bucket.hasMetrics;
+        const isMissingDay = bucket.uploadsCount > 0 && typeof bucket[metricConfig.key] !== "number";
 
         return (
           <g
@@ -241,21 +241,22 @@ function DailyTrendChart({
       val,
       x,
       y,
-      isMissingDay: bucket.uploadsCount > 0 && !bucket.hasMetrics,
+      isMissingDay: bucket.uploadsCount > 0 && typeof bucket[metricConfig.key] !== "number",
     };
   });
 
-  const linePath =
-    points.length > 0
-      ? points
-          .map((pt, idx) => `${idx === 0 ? "M" : "L"} ${pt.x.toFixed(2)} ${pt.y.toFixed(2)}`)
-          .join(" ")
-      : "";
-
-  const areaPath =
-    points.length >= 2
-      ? `${linePath} L ${points[points.length - 1].x.toFixed(2)} ${BASELINE_Y.toFixed(2)} L ${points[0].x.toFixed(2)} ${BASELINE_Y.toFixed(2)} Z`
-      : "";
+  const segments = [[]];
+  for (const point of points) {
+    if (point.isMissingDay) segments.push([]);
+    else segments.at(-1).push(point);
+  }
+  const linePath = segments.map(segment => segment.map((pt, index) =>
+    `${index === 0 ? "M" : "L"} ${pt.x.toFixed(2)} ${pt.y.toFixed(2)}`
+  ).join(" ")).join(" ");
+  const areaPath = segments.filter(segment => segment.length >= 2).map(segment => {
+    const path = segment.map((pt, index) => `${index === 0 ? "M" : "L"} ${pt.x.toFixed(2)} ${pt.y.toFixed(2)}`).join(" ");
+    return `${path} L ${segment.at(-1).x.toFixed(2)} ${BASELINE_Y} L ${segment[0].x.toFixed(2)} ${BASELINE_Y} Z`;
+  }).join(" ");
 
   return (
     <svg
@@ -563,10 +564,11 @@ export function AnalyticsCharts({
         )}
       </div>
 
+      <p className="text-xs text-muted">Statistik saat ini dikelompokkan menurut tanggal publikasi video, bukan pertambahan statistik setiap hari.</p>
       <div className="grid gap-4 lg:grid-cols-2">
         <article className="flex flex-col justify-between gap-3 rounded-card border border-border bg-surface p-4">
           <h2 className="font-primary text-base font-bold text-foreground">
-            Distribusi {metricConfig.label} Harian
+            Distribusi {metricConfig.label} per Tanggal Publikasi
           </h2>
 
           {loading && !reportData ? (
@@ -590,7 +592,7 @@ export function AnalyticsCharts({
 
         <article className="flex flex-col justify-between gap-3 rounded-card border border-border bg-surface p-4">
           <h2 className="font-primary text-base font-bold text-foreground">
-            Tren {metricConfig.label}
+            Perbandingan {metricConfig.label} per Tanggal Publikasi
           </h2>
 
           {loading && !reportData ? (

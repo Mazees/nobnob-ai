@@ -7,13 +7,13 @@ import { AnalyticsCharts } from "@/components/analytics/AnalyticsCharts";
 import { AnalyticsKpiGrid } from "@/components/analytics/AnalyticsKpiGrid";
 import { TopPostsSection } from "@/components/analytics/TopPostsSection";
 import { MAX_ANALYTICS_RANGE_DAYS } from "@/components/analytics/analyticsFormatters";
-import { analyticsRequest } from "@/utils/analytics/analyticsApi";
+import { analyticsQueryOptions } from "@/utils/analytics/analyticsApi";
 import { addDaysToYmd, diffDaysYmd, isValidYmd } from "@/utils/time/wib";
 
-export function AnalyticsWorkspace({ initialTodayWib }) {
+export function AnalyticsWorkspace({ initialTodayWib, initialPeriod = "30d" }) {
   const { queryKeys } = useWorkspace();
 
-  const [period, setPeriod] = useState("30d");
+  const [period, setPeriod] = useState(initialPeriod);
   const [customFrom, setCustomFrom] = useState(() =>
     addDaysToYmd(initialTodayWib, -29),
   );
@@ -32,10 +32,9 @@ export function AnalyticsWorkspace({ initialTodayWib }) {
       : { period };
 
   const analyticsQuery = useQuery({
-    queryKey: [...queryKeys.analytics, queryParams],
-    queryFn: ({ signal }) => analyticsRequest(queryParams, { signal }),
+    ...analyticsQueryOptions(queryKeys, queryParams),
     enabled: period !== "custom" || hasValidCustomRange,
-    placeholderData: (previousData) => previousData,
+
   });
 
   const reportData = analyticsQuery.data?.data ?? null;
@@ -78,6 +77,11 @@ export function AnalyticsWorkspace({ initialTodayWib }) {
           </button>
         </div>
       )}
+
+      {reportData && <div className="text-xs text-muted" role="status">
+        {reportData.coverage.labelId}
+        {reportData.coverage.unresolvedDateCount > 0 && <span> {reportData.coverage.unresolvedDateCount} video belum masuk perhitungan karena tanggal publikasinya belum tersedia.</span>}
+      </div>}
 
       <AnalyticsKpiGrid
         totals={reportData?.totals ?? null}

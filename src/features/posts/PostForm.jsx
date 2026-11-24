@@ -14,6 +14,7 @@ import {
   normalizeHashtags,
 } from "./postSchema";
 import { DurationInput } from "./DurationInput";
+import PredictionSimulation from "./PredictionSimulation";
 import { postsRequest } from "./postsApi";
 import { invalidatePosts } from "./queryKeys";
 import {
@@ -57,6 +58,10 @@ export function PostForm({
     },
   });
   const schedule = useWatch({ control, name: "schedule" });
+  const predictionInputs = useWatch({
+    control,
+    name: ["title", "caption", "hashtags", "duration", "schedule"],
+  });
   const allowNavigation = useUnsavedChanges(isDirty || saving);
   const mutation = useMutation({
     mutationFn: (body) =>
@@ -225,6 +230,9 @@ export function PostForm({
         </div>
       </Card>
       <div className="space-y-4">
+        {!post && (
+          <PredictionSimulation inputs={predictionInputs} disabled={busy} />
+        )}
         <Card className="space-y-4">
           <div>
             <h2 className="font-semibold">Rencana upload</h2>

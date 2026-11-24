@@ -49,3 +49,5 @@ next-env.d.ts
 /playwright-report/
 
 /tests
+# Manual book lokal
+/manual-book/

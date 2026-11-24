@@ -381,7 +381,7 @@ export function createAnalyticsService(supabase, userId, options = {}) {
   idSchema.parse(userId);
   const { fetchLiveMetrics = null } = options;
 
-  async function getReport(searchParams, now = new Date()) {
+  async function getReport(searchParams, now = new Date(), signal) {
     const parsed = parseAnalyticsQuery(searchParams, now);
     if (!parsed.ok) {
       throw new ApiError(
@@ -432,17 +432,18 @@ export function createAnalyticsService(supabase, userId, options = {}) {
       };
     }
 
-    const { data: rows, error } = await supabase
-      .from("posts")
-      .select(ANALYTICS_POST_COLUMNS)
-      .eq("user_id", userId)
-      .eq("status", "uploaded")
-      .not("video_url", "is", null)
-      .order("scheduled_at", { ascending: false })
-      .order("updated_at", { ascending: false })
-      .order("id", { ascending: true });
-
-    checkAnalyticsDatabaseError(error);
+    const rows = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await supabase
+        .from("posts").select(ANALYTICS_POST_COLUMNS)
+        .eq("user_id", userId).eq("status", "uploaded")
+        .not("video_url", "is", null)
+        .order("id", { ascending: true })
+        .range(offset, offset + 499).abortSignal(signal);
+      checkAnalyticsDatabaseError(error);
+      rows.push(...(data ?? []));
+      if (!data || data.length < 500) break;
+    }
 
     const linkedRows = (rows ?? []).filter(
       (row) => row && row.status === "uploaded" && typeof row.video_url === "string" && row.video_url.trim().length > 0,
@@ -462,6 +463,7 @@ export function createAnalyticsService(supabase, userId, options = {}) {
       ];
       const livePayload = await fetchLiveMetrics({
         userId,
+        signal,
         posts: linkedRows,
         videoIds,
         period,
