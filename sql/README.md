@@ -95,3 +95,9 @@ File: [20261122000200_nobnob_ai_message_storage.sql](20261122000200_nobnob_ai_me
 Menambah public.save_ai_user_message(uuid, uuid, text, boolean) dengan SECURITY INVOKER, search_path kosong, dan EXECUTE hanya authenticated. Grant INSERT ai_messages.id ditambahkan untuk UUID pesan. RLS tetap membatasi pemilik dan role user; tidak membuka penulisan assistant atau state proses. Fungsi membuat sesi + pesan pertama secara atomik atau menambah pesan pada sesi sendiri; replay tidak menggandakan pesan dan konflik isi/ID ditolak.
 
 Uji lokal: `node --test tests/ai-storage.test.mjs`. Periksa function, grant, penyimpanan/replay dan dua pemilik memakai sesi authenticated, bukan hanya SQL Editor. Saat SQL belum dipasang, aplikasi menampilkan error penyimpanan dan mempertahankan input. Jangan mengganti SQL lama dengan file ini.
+
+## Vault TikTok (S1-10)
+
+Migrasi [20261124000100_nobnob_tiktok_vault.sql](20261124000100_nobnob_tiktok_vault.sql) dijalankan Mada setelah skema akses publik, termasuk untuk project baru yang sudah memakai bootstrap versi 22 November. Tidak mengganti migrasi/bootstrap lama. Membuat role backend NOLOGIN dan tiga fungsi privat: save_tokens, read_tokens, disconnect. Tidak menggunakan service_role, tidak membuka RPC pembaca token untuk browser, dan tidak mengubah Auth/Post.
+
+Petunjuk credential backend, parameter, contoh hasil, dan pemeriksaan staging: [kontrak S1-10](../docs/features/s1-10-tiktok-vault.md). Migrasi belum dijalankan ke Supabase dari sesi ini. Uji lokal: node --test tests/tiktok-vault.test.mjs; Vault menggunakan contract double, bukan ekstensi enkripsi asli.

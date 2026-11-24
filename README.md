@@ -73,3 +73,7 @@ npm run test:browser
 `npm run test` menguji validasi, service Posts, dan policy RLS pada PostgreSQL lokal dalam memori (PGlite). `npm run test:browser` menjalankan aplikasi asli pada port 3101 serta fixture Auth/PostgREST lokal pada port 54329. Kedua pengujian tidak mengakses atau mengubah Supabase tim dan tidak memakai konfigurasi rahasia dari `.env.local`. Pastikan kedua port kosong. Browser test menggunakan Google Chrome; jika belum terpasang, pasang Chrome atau sesuaikan `channel` pada `playwright.config.mjs` dengan browser Playwright yang tersedia.
 
 Pengujian browser memakai skema publik serta beberapa identitas fixture. Callback PKCE diuji dengan provider lokal, bukan login Google sungguhan. Tidak ada bypass auth fixture dalam kode produksi. Untuk memverifikasi Google asli, buka /login setelah konfigurasi Supabase siap, lalu cek onboarding, CRUD dan logout menggunakan dua akun yang berbeda. Tes legacy database tetap memverifikasi riwayat migrasi lama.
+
+## Integrasi token TikTok (S1-10)
+
+Panduan penerapan migrasi oleh Mada dan penggunaan fungsi backend oleh Novan tersedia pada [dokumentasi Vault TikTok](docs/features/s1-10-tiktok-vault.md). Dokumen memuat parameter, contoh hasil, setup role/database server, checklist staging, serta koreksi error izin fungsi internal Vault. Migrasi saja belum mengaktifkan OAuth atau endpoint Accounts.
