@@ -82,7 +82,7 @@ export function createAuthService(supabase) {
     }
     const config = await supabase
       .from("config")
-      .select("user_id,name,description,preference")
+      .select("user_id,name,description,preference,ai_base_url,ai_model")
       .eq("user_id", user.id)
       .maybeSingle();
     databaseError(config.error);
@@ -113,7 +113,7 @@ export function createAuthService(supabase) {
     }
     const result = await supabase
       .from("config")
-      .select("user_id,name,description,preference")
+      .select("user_id,name,description,preference,ai_base_url,ai_model")
       .eq("user_id", context.user.id)
       .maybeSingle();
     databaseError(result.error);
