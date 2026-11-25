@@ -134,11 +134,16 @@ const sections = [
           akses ke postingan privat melalui tautan publik.
         </p>
         <p>
-          Koneksi akun TikTok sedang disiapkan untuk pengujian dan belum
-          tersedia sebagai layanan umum. Jika koneksi tersebut tersedia nanti,
-          izin penggunaan data akan dijelaskan sebelum Anda menyetujuinya.
-          Menghapus tautan atau data di NobNob tidak menghapus postingan asli di
-          TikTok.
+          Jika fitur koneksi tersedia untuk akun Anda, Anda dapat memberikan izin
+          melalui TikTok agar NobNob membaca nama, foto profil, video publik, dan
+          statistiknya untuk pemantauan serta penyusunan histori performa.
+          Informasi koneksi yang diperlukan disimpan dengan perlindungan dan
+          akses terbatas. Anda dapat memutus koneksi melalui NobNob dan mencabut
+          izin melalui pengaturan TikTok. Apabila pencabutan izin belum berhasil,
+          NobNob akan memberi tahu langkah yang perlu Anda lakukan.
+          Pengujian koneksi dilakukan secara terbatas; ketersediaan mengikuti
+          izin TikTok. Memutus koneksi tidak menghapus Post di NobNob maupun
+          postingan asli di TikTok.
         </p>
       </>
     ),

@@ -2,6 +2,8 @@
 
 Status: migrasi disiapkan dan kontrak diuji lokal; belum diterapkan/terverifikasi pada staging. OAuth TikTok dan endpoint Accounts belum diimplementasikan oleh perubahan ini. Key AI tidak termasuk migrasi ini.
 
+> **Pembaruan 25 November 2026:** untuk implementasi Accounts gunakan [migrasi dan panduan terbaru](accounts-tiktok-history.md). Fungsi plaintext di bawah hanya riwayat kontrak S1-10; grant backend-nya dicabut oleh migrasi 20261124000200. Jangan memakai save_tokens/read_tokens/disconnect lama atau menjalankan ulang S1-10 setelah migrasi baru.
+
 ## Baca ini dahulu
 
 Dokumen ini adalah pegangan Mada untuk menerapkan SQL dan Novan untuk mengintegrasikan halaman Accounts. Sumber implementasinya adalah [migrasi Vault TikTok](../../sql/20261124000100_nobnob_tiktok_vault.sql); gunakan file versi terbaru yang tidak mengubah izin fungsi kriptografi internal Vault.

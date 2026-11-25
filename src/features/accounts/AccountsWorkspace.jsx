@@ -1,0 +1,125 @@
+"use client";
+import Image from "next/image";
+import { useEffect, useState } from "react";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useWorkspace } from "@/components/WorkspaceQueryProvider";
+import { Button } from "@/components/Controls";
+import { Card, PostHeader, PostDialog, QueryError, WibDate } from "@/features/posts/PostsUi";
+import { accountsRequest } from "./accountsApi";
+const number = value => typeof value === "number" ? new Intl.NumberFormat("id-ID").format(value) : "—";
+const labels = { connected: "Terhubung", disconnected: "Terputus", reconnect_required: "Perlu dihubungkan ulang", not_connected: "Belum terhubung" };
+const messages = {
+  connected: "Akun TikTok berhasil dihubungkan.", cancelled: "Koneksi dibatalkan. Anda dapat menghubungkan akun lagi.",
+  failed: "Akun belum berhasil dihubungkan. Silakan coba lagi.",
+  unavailable: "Koneksi TikTok belum tersedia. Silakan coba lagi nanti.",
+  login_required: "Masuk kembali ke NobNob sebelum menghubungkan TikTok.",
+};
+export default function AccountsWorkspace({ connectionResult }) {
+  const { queryKeys } = useWorkspace();
+  const client = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [before, setBefore] = useState("");
+  const connectionKey = [...queryKeys.accounts, "connection"];
+  const connection = useQuery({ queryKey: connectionKey, queryFn: ({ signal }) => accountsRequest("", { signal }), refetchOnMount: "always" });
+  const account = connection.data?.data;
+  const connected = account?.status === "connected" && account.has_token;
+  const videoKey = [...queryKeys.accounts, "videos", account?.id, account?.last_sync_at];
+  const videos = useInfiniteQuery({
+    queryKey: videoKey, enabled: !!connected, initialPageParam: null,
+    queryFn: ({ pageParam, signal }) => accountsRequest("/videos" + (pageParam != null ? "?cursor=" + pageParam : ""), { signal }),
+    getNextPageParam: (page, pages, previous) => page.meta.has_more && page.meta.next_cursor !== previous && !pages.slice(0,-1).some(old => old.meta.next_cursor === page.meta.next_cursor) ? page.meta.next_cursor : undefined,
+    retry: false,
+  });
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = videos;
+  useEffect(() => {
+    if (connected && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
+  }, [connected, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
+  const history = useQuery({
+    queryKey: [...queryKeys.accounts, "history", account?.id, account?.last_sync_at, before],
+    enabled: !!connected && !!before, retry: false,
+    queryFn: ({ signal }) => accountsRequest("/history?before=" + encodeURIComponent(before), { signal }),
+  });
+  const disconnect = useMutation({
+    mutationFn: () => accountsRequest("/disconnect", { method: "POST" }),
+    onSuccess: async result => {
+      setConfirming(false); setBefore(""); setNotice(result.data.warning || "Koneksi TikTok sudah diputus.");
+      await client.cancelQueries({ queryKey: queryKeys.accounts });
+      client.removeQueries({ queryKey: [...queryKeys.accounts, "videos"] });
+      client.removeQueries({ queryKey: [...queryKeys.accounts, "history"] });
+      client.setQueryData(connectionKey, { data: result.data, meta: {} });
+      await Promise.all([queryKeys.analytics, queryKeys.dashboard].map(queryKey => client.invalidateQueries({ queryKey })));
+    },
+  });
+  const rows = [...new Map((videos.data?.pages ?? []).flatMap(page => page.data).map(video => [video.id, video])).values()];
+  const report = history.data?.data;
+  const stopped = videos.data?.pages.at(-1)?.meta.has_more && !videos.hasNextPage;
+  return <>
+    <PostHeader eyebrow="Akun media sosial" title="Accounts" description="Hubungkan TikTok dan tinjau video usaha Anda.">
+      <Button variant="secondary" disabled={connection.isFetching || videos.isFetching || disconnect.isPending}
+        onClick={() => { setNotice(""); void client.invalidateQueries({ queryKey: queryKeys.accounts }); }}>Muat Ulang</Button>
+    </PostHeader>
+    {(notice || messages[connectionResult]) && <p role="status" className="mb-5 rounded-control bg-sidebar px-4 py-3 text-sm">{notice || messages[connectionResult]}</p>}
+    {connection.isPending ? <Card><p role="status" className="py-6 text-sm text-muted">Memuat koneksi TikTok…</p></Card> :
+      connection.isError ? <QueryError error={connection.error} retry={() => connection.refetch()} /> :
+      <div className="space-y-5">
+        <Card>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-4">
+              {account.avatar_url ? <Image src={account.avatar_url} alt="" width={56} height={56} unoptimized referrerPolicy="no-referrer" className="size-14 rounded-full object-cover" /> :
+                <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sidebar font-primary text-lg font-bold text-primary">Tk</span>}
+              <div className="min-w-0"><h2 className="wrap-anywhere text-lg font-semibold">{account.display_name || "Akun TikTok"}</h2>
+                <p className={"mt-1 text-xs " + (connected ? "text-success" : "text-muted")}>{labels[account.status] || labels.not_connected}</p>
+                {account.last_sync_at && <p className="mt-2 text-xs text-muted">Diperbarui <WibDate value={account.last_sync_at} /></p>}
+              </div>
+            </div>
+            {connected ? <Button variant="secondary" onClick={() => setConfirming(true)}>Putuskan Koneksi</Button> :
+              <a href="/api/accounts/tiktok/connect" className="rounded-control bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">{account.status === "not_connected" ? "Hubungkan TikTok" : "Hubungkan Ulang"}</a>}
+          </div>
+          {!connected && <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted">Hubungkan akun TikTok usaha Anda untuk melihat video publik dan statistiknya. Anda akan memilih izin melalui TikTok.</p>}
+          {!connected && account.has_token && <button type="button" className="mt-4 cursor-pointer text-sm font-medium text-primary" onClick={() => setConfirming(true)}>Putuskan Koneksi</button>}
+        </Card>
+        {connected && <>
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><h2 className="font-semibold">Video TikTok</h2><p className="mt-1 text-xs text-muted">{rows.length} video dimuat{videos.isFetchingNextPage ? " · Mengambil video berikutnya…" : videos.hasNextPage || stopped || videos.isError ? " · Pengambilan belum selesai" : videos.data ? " · Pengambilan daftar selesai" : ""}</p></div>
+              <span className="text-xs text-muted">Video publik pada akun terhubung</span>
+            </div>
+            {stopped && <p role="alert" className="mt-4 text-sm text-warning">Pengambilan berhenti karena halaman berikutnya belum dapat dipastikan. Pilih Muat Ulang untuk mencoba lagi.</p>}
+            {videos.isError && <div role="alert" className="mt-4 rounded-control bg-coral-soft p-3 text-sm text-danger">
+              <p>{videos.error.message}</p>{videos.error.status === 409 && <a href="/api/accounts/tiktok/connect" className="my-3 block font-semibold text-primary">Hubungkan Ulang</a>}<Button variant="secondary" onClick={() => videos.data ? videos.fetchNextPage() : videos.refetch()}>Lanjutkan Pengambilan</Button>
+            </div>}
+            {videos.isPending ? <p role="status" className="py-10 text-sm text-muted">Memuat video…</p> :
+              !rows.length && !videos.isError ? <p className="py-10 text-center text-sm text-muted">Belum ada video publik yang dapat ditampilkan.</p> :
+              <ul className="mt-5 divide-y divide-border">{rows.map(video => <li key={video.id} className="flex min-w-0 gap-4 py-5">
+                {video.cover_url ? <Image src={video.cover_url} alt="" width={80} height={108} unoptimized referrerPolicy="no-referrer" className="h-27 w-20 shrink-0 rounded-control object-cover" /> :
+                  <div aria-hidden="true" className="h-27 w-20 shrink-0 rounded-control bg-background" />}
+                <div className="min-w-0 flex-1"><h3 className="wrap-anywhere text-sm font-semibold">{video.title || video.description || "Tanpa judul"}</h3>
+                  {video.description && video.description !== video.title && <p className="mt-1 line-clamp-2 wrap-anywhere text-xs text-muted">{video.description}</p>}
+                  <p className="mt-2 text-xs text-muted">{video.published_at ? <WibDate value={video.published_at} /> : "Tanggal publikasi belum tersedia"}</p>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">{[["views","Views"],["likes","Likes"],["comments","Komentar"],["shares","Shares"]].map(([key,label]) => <div key={key}><dt className="text-[10px] text-muted">{label}</dt><dd className="wrap-anywhere text-xs font-semibold tabular-nums">{number(video.metrics[key])}</dd></div>)}</dl>
+                  {video.share_url && <a href={video.share_url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-xs font-semibold text-primary">Buka di TikTok ↗</a>}
+                </div>
+              </li>)}</ul>}
+            {videos.isFetchingNextPage && <p role="status" className="mt-4 text-xs text-muted">Mengambil halaman berikutnya…</p>}
+          </Card>
+          <Card>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">Histori performa akun</h2><p className="mt-1 text-xs text-muted">Ringkasan statistik video sebelumnya untuk evaluasi konten.</p></div>
+              <Button variant="secondary" disabled={history.isFetching} onClick={() => setBefore(new Date().toISOString())}>{history.isFetching ? "Mengambil histori…" : report ? "Perbarui Histori" : "Periksa Histori"}</Button></div>
+            {history.isError && <p role="alert" className="mt-4 text-sm text-danger">{history.error.message}</p>}
+            {report && <div className="mt-5 space-y-4">
+              <p role="status" className="text-sm">{report.coverage.status === "complete" ? "Pengambilan histori selesai" : report.coverage.status === "partial" ? "Sebagian histori berhasil diambil" : "Histori belum dapat diambil"} · {report.coverage.video_count} video</p>
+              <p className="text-xs text-muted">{report.summary.eligible_videos} video memenuhi syarat perhitungan.{report.coverage.status !== "complete" && " Histori belum lengkap untuk prediksi."}</p>
+              <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">{[["average_views","Rata-rata views"],["historical_like_rate","Rasio likes"],["historical_comment_rate","Rasio komentar"],["historical_share_rate","Rasio shares"]].map(([key,label]) => <div key={key}><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 font-primary text-xl font-bold">{report.summary[key] == null ? "—" : key === "average_views" ? number(Math.round(report.summary[key])) : (report.summary[key]*100).toLocaleString("id-ID",{maximumFractionDigits:2})+"%"}</dd></div>)}</dl>
+              {report.coverage.fetched_at && <p className="text-xs text-muted">Data diambil <WibDate value={report.coverage.fetched_at} /></p>}
+            </div>}
+          </Card>
+        </>}
+      </div>}
+    {confirming && <PostDialog title="Putuskan koneksi TikTok?" busy={disconnect.isPending} onRequestClose={() => { if (!disconnect.isPending) setConfirming(false); }}>
+      <p className="text-sm leading-relaxed text-muted">NobNob akan berhenti menggunakan koneksi ini. Post yang telah Anda simpan tetap tersedia.</p>
+      {disconnect.isError && <p role="alert" className="mt-4 text-sm text-danger">{disconnect.error.message}</p>}
+      <div className="mt-6 flex justify-end gap-3"><Button variant="secondary" disabled={disconnect.isPending} onClick={() => setConfirming(false)}>Batal</Button><Button disabled={disconnect.isPending} onClick={() => disconnect.mutate()}>{disconnect.isPending ? "Memutuskan…" : "Putuskan Koneksi"}</Button></div>
+    </PostDialog>}
+  </>;
+}

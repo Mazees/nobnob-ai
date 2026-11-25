@@ -117,11 +117,14 @@ const sections = [
           angka secara realtime.
         </p>
         <p>
-          Koneksi akun TikTok sedang disiapkan untuk pengujian dan belum
-          tersedia sebagai layanan umum. NobNob tidak menyatakan telah mendapat
-          persetujuan untuk layanan umum dari TikTok dan tidak mewakili TikTok.
-          Jika koneksi tersedia, izin penggunaan data akan dijelaskan sebelum
-          pengguna menyetujuinya.
+          Koneksi akun TikTok tersedia secara terbatas untuk pengujian ketika
+          diaktifkan bagi akun Anda. Pengguna memberikan izin melalui TikTok
+          untuk membaca informasi profil, video publik, dan statistik yang
+          diperlukan. NobNob tidak menyatakan telah mendapat persetujuan untuk
+          layanan umum dan tidak mewakili TikTok. Pengguna dapat memutus koneksi;
+          tindakan ini tidak menghapus materi konten yang telah disimpan.
+          Apabila pencabutan izin TikTok gagal, pengguna perlu mencabutnya
+          melalui pengaturan TikTok sesuai pemberitahuan layanan.
         </p>
       </>
     ),

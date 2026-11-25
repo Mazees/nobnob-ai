@@ -35,6 +35,7 @@ const sections = [
   },
   {
     label: "Accounts",
+    href: "/dashboard/accounts",
     icon: (
       <Icon>
         <path d="M10 13a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 11a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />

@@ -77,3 +77,7 @@ Pengujian browser memakai skema publik serta beberapa identitas fixture. Callbac
 ## Integrasi token TikTok (S1-10)
 
 Panduan penerapan migrasi oleh Mada dan penggunaan fungsi backend oleh Novan tersedia pada [dokumentasi Vault TikTok](docs/features/s1-10-tiktok-vault.md). Dokumen memuat parameter, contoh hasil, setup role/database server, checklist staging, serta koreksi error izin fungsi internal Vault. Migrasi saja belum mengaktifkan OAuth atau endpoint Accounts.
+
+## Accounts TikTok
+
+Panduan setup sandbox, callback HTTPS, enkripsi token di backend dan kontrak histori tersedia di [Accounts TikTok sebagai sumber histori](docs/features/accounts-tiktok-history.md). Terapkan migrasi tambahan setelah S1-10 dan lengkapi ENV TikTok pada .env.example. Data video tidak dipersist. Saat konfigurasi belum tersedia, koneksi menampilkan pesan layanan belum tersedia; tidak memakai data simulasi sebagai data akun. Penautan/impor Post belum menjadi bagian tahap ini.

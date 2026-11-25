@@ -131,11 +131,15 @@ export const englishLegal = {
               private posts through public links.
             </p>
             <p>
-              TikTok account connections are being prepared for testing and are
-              not yet generally available. If connections become available,
-              data-use permissions will be explained before you agree. Removing
-              a link or data from NobNob does not remove the original TikTok
-              post.
+              Where account connections are enabled for you, you may authorize
+              NobNob through TikTok to read your profile name, avatar, public
+              videos, and statistics for monitoring and performance history.
+              Connection information needed to maintain this permission is
+              stored with protection and restricted access. You may disconnect
+              in NobNob and revoke permission in TikTok settings. If revocation
+              fails, we explain the steps you need to take. Access is limited
+              during testing and subject to TikTok authorization. Disconnecting
+              does not delete saved Posts or original TikTok posts.
             </p>
           </>
         ),
@@ -451,11 +455,13 @@ export const englishLegal = {
               verification, or real-time figures.
             </p>
             <p>
-              TikTok account connections are being prepared for testing and are
-              not yet generally available. NobNob does not claim approval from
-              TikTok for general service availability and does not represent
-              TikTok. If connections become available, data-use permissions will
-              be explained before users agree.
+              TikTok connections are available for limited testing where enabled
+              for your account. You authorize access to the profile information,
+              public videos, and statistics required for the service. NobNob
+              does not claim TikTok approval for general availability or
+              represent TikTok. You may disconnect without deleting your saved
+              content. If provider revocation fails, follow the service notice
+              to revoke access through TikTok settings.
             </p>
           </>
         ),

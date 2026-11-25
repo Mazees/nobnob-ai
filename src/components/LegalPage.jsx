@@ -46,7 +46,7 @@ export default function LegalPage({
         </p>
         <p className="mt-4 text-sm text-muted">
           {language === "en" ? "Last updated:" : "Terakhir diperbarui:"}{" "}
-          <time dateTime="2026-11-22">22 November 2026</time>
+          <time dateTime="2026-11-25">25 November 2026</time>
         </p>
         <div className="mt-8 space-y-6">
           <article
