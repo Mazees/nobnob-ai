@@ -6,6 +6,7 @@ Aplikasi web untuk membantu UMKM mengelola konten TikTok, mulai dari menyusun id
 
 - Git
 - Node.js `>=20.9.0` dan npm
+- `cloudflared` di PATH untuk Cloudflare Tunnel
 - Akses ke repo GitHub dan konfigurasi Supabase pengembangan dari Mada
 
 ## Setup lokal
@@ -31,6 +32,7 @@ Aplikasi web untuk membantu UMKM mengelola konten TikTok, mulai dari menyusun id
    ```env
    NEXT_PUBLIC_SUPABASE_URL=
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+   AI_PREDICTION_BASE_URL=http://127.0.0.1:8000
    ```
 
    Simpan `.env.local` secara lokal. Gunakan `.env.example` untuk mencatat nama variabel yang dibutuhkan tim.
@@ -41,7 +43,13 @@ Aplikasi web untuk membantu UMKM mengelola konten TikTok, mulai dari menyusun id
    npm run dev
    ```
 
-   Buka [localhost:3000](http://localhost:3000).
+   Next.js dan Cloudflare Tunnel berjalan dalam satu terminal. Buka [localhost:3000](http://localhost:3000) atau URL HTTPS yang muncul pada log [tunnel]. URL tunnel bersifat sementara dan bisa berubah setiap kali dimulai. Tekan Ctrl+C untuk menghentikan keduanya.
+
+   Gunakan `npm run dev:web` jika hanya perlu menjalankan Next.js. Gunakan `npm run dev:local` untuk menjalankan Next.js tanpa tunnel.
+
+## Layanan prediksi lokal
+
+Model FastAPI berada di repo terpisah `nobnob-prediction-api`. Jalankan layanan tersebut dari terminalnya sendiri sesuai README repo model. Saat berjalan di port 8000, gunakan `AI_PREDICTION_BASE_URL=http://127.0.0.1:8000` pada `.env.local` NobNob. Untuk deployment, isi variabel yang sama dengan URL layanan model yang dapat diakses server NobNob.
 
 ## Branch tim
 
@@ -81,3 +89,7 @@ Panduan penerapan migrasi oleh Mada dan penggunaan fungsi backend oleh Novan ter
 ## Accounts TikTok
 
 Panduan setup sandbox, callback HTTPS, enkripsi token di backend dan kontrak histori tersedia di [Accounts TikTok sebagai sumber histori](docs/features/accounts-tiktok-history.md). Terapkan migrasi tambahan setelah S1-10 dan lengkapi ENV TikTok pada .env.example. Data video tidak dipersist. Saat konfigurasi belum tersedia, koneksi menampilkan pesan layanan belum tersedia; tidak memakai data simulasi sebagai data akun. Penautan/impor Post belum menjadi bagian tahap ini.
+
+## AI Studio
+
+Lihat [panduan aktivasi AI Studio](docs/features/ai-studio-agent.md) untuk konfigurasi model, role backend, persetujuan perubahan Post, dan Google Trends RSS.

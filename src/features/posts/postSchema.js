@@ -52,6 +52,12 @@ export function normalizeHashtags(input) {
     ),
   ];
 }
+export function predictionHashtagCount(hashtags, caption) {
+  const captionTags = caption?.match(/#[\p{L}\p{N}_]+/gu) ?? [];
+  return new Set(normalizeHashtags([...(Array.isArray(hashtags) ? hashtags : [hashtags ?? ""]), ...captionTags])
+    .map(tag => tag.toLowerCase())).size;
+}
+
 export function normalizeVideoUrl(value) {
   const input = value.trim();
   if (

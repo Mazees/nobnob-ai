@@ -157,10 +157,11 @@ export const englishLegal = {
               history.
             </p>
             <p>
-              Messages are not yet sent to an AI provider to generate replies.
-              AI replies and performance predictions are still in development.
-              Before use, we will explain what information is processed, its
-              purposes, the providers involved, and your available choices.
+              When AI Studio is active, the AI provider processes your messages,
+              relevant conversation history, business profile, and content
+              information to generate replies. If you request a prediction, the
+              prediction service processes details of the planned post and
+              summarized statistics from your connected TikTok account.
             </p>
             <p>
               Other users’ business data is not used as material for your
@@ -475,16 +476,14 @@ export const englishLegal = {
               AI Studio lets you save and continue conversations, search your
               history, and rename conversations. Sent messages are stored in
               your account. Unsent text is not saved as history and may be lost
-              when the page is closed or reloaded. AI Studio does not yet
-              generate AI replies; AI services and performance prediction models
-              remain in development.
+              when the page is closed or reloaded. AI replies and predictions are available when
+              their respective services are active.
             </p>
             <p>
-              If available later, AI outputs and predictions are assistance or
+              AI outputs and predictions are assistance or
               estimates, may be inaccurate, and must be reviewed by the user.
               They do not guarantee view counts, increased sales, or promotional
-              success. Information about related data processing will be updated
-              before activation.
+              success.
             </p>
           </>
         ),

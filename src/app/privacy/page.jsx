@@ -161,11 +161,11 @@ const sections = [
           tersimpan.
         </p>
         <p>
-          Pesan belum diteruskan kepada penyedia AI untuk menghasilkan jawaban.
-          Jawaban AI dan prediksi performa masih dalam pengembangan. Sebelum
-          digunakan, kami akan menjelaskan informasi yang diproses, tujuan
-          penggunaannya, penyedia yang terlibat, dan pilihan yang tersedia bagi
-          Anda.
+          Ketika AI Studio aktif, penyedia AI memproses pesan Anda, riwayat
+          percakapan yang relevan, profil usaha, dan informasi konten untuk
+          menghasilkan jawaban. Saat Anda meminta prediksi, layanan prediksi
+          memproses informasi rencana unggahan dan ringkasan statistik video
+          akun TikTok yang Anda hubungkan.
         </p>
         <p>
           Data usaha pengguna lain tidak digunakan sebagai bahan percakapan

@@ -89,10 +89,12 @@ function Icon({ children, className = "size-[18px]" }) {
 
 function Sidebar({ active, close, user, business, collapsed = false }) {
   const itemStyle =
-    "flex min-h-12 items-center gap-[11px] rounded-control px-[11px] text-[15px]";
+    `flex min-h-12 ${collapsed ? "justify-center" : ""} items-center gap-[11px] rounded-control px-[11px] text-[15px]`;
   return (
     <>
-      <div className="mb-8 flex items-center justify-between gap-2">
+      <div
+        className={`mb-8 flex items-center justify-center gap-2`}
+      >
         <Link
           href="/dashboard"
           onClick={close}

@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { requireUser } from "@/lib/auth/requireUser";
 import { success, failure, readJson, verifyOrigin } from "@/lib/api/errors";
 import { createAiService } from "@/features/ai/aiService";
+import { createAgentRepository } from "@/features/ai/agentRepository";
 
 export async function GET(request, { params }) {
   await connection();
@@ -12,7 +13,17 @@ export async function GET(request, { params }) {
       id,
       Object.fromEntries(new URL(request.url).searchParams),
     );
-    return success(result.data, result.meta);
+    const latest = result.data.messages.at(-1);
+    let activeProposal = null;
+    if (!new URL(request.url).searchParams.has("before_at") &&
+        latest?.role === "assistant" && process.env.AI_DATABASE_URL) {
+      try {
+        activeProposal = await createAgentRepository(user.id, id).activeProposal(latest.id);
+      } catch {
+        // Saved messages remain readable during a backend outage.
+      }
+    }
+    return success(result.data, { ...result.meta, activeProposal });
   } catch (error) {
     return failure(error);
   }

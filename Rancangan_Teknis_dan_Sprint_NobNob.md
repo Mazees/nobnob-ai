@@ -359,7 +359,7 @@ AI Studio tetap chat biasa. Pengguna merevisi ide dan menyatakan setuju; tindaka
 
 Endpoint/model/key OpenAI-compatible berasal dari Settings pemilik. Server memvalidasi tujuan agar tidak menjadi akses jaringan internal/metadata hosting, menjaga secret, dan membatasi request sesuai kuota. AI tidak boleh memilih atau mengganti identitas pemilik melalui argumen tool.
 
-Prediksi dipanggil dari modal Buat Post dan tool AI Studio; detail Post hanya menampilkan hasil tersimpan. Hasil yang cocok dengan input disimpan di posts.prediction, perubahan input menandai hasil lama. Kategori tetap Potensi Melonjak, Potensi Stabil, atau Potensi Terbatas sesuai kontrak tim AI; aplikasi tidak menetapkan ambang baru.
+Prediksi dipanggil dari modal Buat Post dan tool AI Studio; detail Post hanya menampilkan hasil tersimpan. Hasil yang cocok dengan input disimpan di posts.prediction, perubahan input menandai hasil lama. Aplikasi membandingkan estimasi tayangan dengan rata-rata tayangan video yang memenuhi syarat dalam histori akun. Berpotensi Stabil mencakup 90% sampai 110% dari rata-rata, Berpotensi Naik di atas 110%, dan Berpotensi Turun di bawah 90%. Pengguna melihat label performa. Angka dan rentang estimasi tidak ditampilkan.
 
 **Kontrak historis belum final:** tim AI perlu menyatakan apakah membutuhkan semua postingan lama dengan statistik terkini, rentang tertentu, atau snapshot pada beberapa umur video. Histori model dapat mencakup seluruh video publik tersedia dari koneksi sendiri, bukan hanya subset tertaut untuk Analytics. Jangan mengirim parsial sebagai lengkap atau menganggap angka terkini menyediakan views harian masa lalu. Kebutuhan snapshot memerlukan keputusan penyimpanan baru sebelum implementasi, bukan diam-diam menambah tabel.
 

@@ -51,3 +51,6 @@ next-env.d.ts
 /tests
 # Manual book lokal
 /manual-book/
+prod-ca-2021.crt
+
+/.ua/

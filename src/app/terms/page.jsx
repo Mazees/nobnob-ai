@@ -139,15 +139,14 @@ const sections = [
           mencari riwayat, serta mengganti judul percakapan. Pesan yang dikirim
           disimpan pada akun Anda. Ketikan yang belum dikirim tidak disimpan
           sebagai riwayat dan dapat hilang saat halaman ditutup atau dimuat
-          ulang. AI Studio belum menghasilkan jawaban AI; layanan AI dan model
-          prediksi performa masih dalam pengembangan.
+          ulang. Jawaban AI dan prediksi tersedia saat masing-masing
+          layanannya aktif.
         </p>
         <p>
-          Apabila tersedia kemudian, hasil AI dan prediksi bersifat bantuan atau
+          Hasil AI dan prediksi bersifat bantuan atau
           estimasi, dapat keliru, dan harus ditinjau pengguna. Hasilnya tidak
           menjamin jumlah views, peningkatan penjualan, atau keberhasilan
-          promosi. Informasi pengolahan data terkait akan diperbarui sebelum
-          fitur diaktifkan.
+          promosi.
         </p>
       </>
     ),

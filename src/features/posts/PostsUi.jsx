@@ -103,8 +103,10 @@ export function PredictionReference({ prediction }) {
       <p className="mt-1 text-xs text-muted">
         Hasil sebelumnya sebagai referensi.
       </p>
-      {prediction.label && (
+      {["Berpotensi Stabil", "Berpotensi Naik", "Berpotensi Turun"].includes(prediction.label) ? (
         <p className="mt-3 text-sm font-semibold">{prediction.label}</p>
+      ) : (
+        <p className="mt-3 text-sm text-muted">Label belum tersedia untuk hasil ini.</p>
       )}
       {prediction.status === "stale" && (
         <p className="mt-3 rounded-control bg-warning-soft p-3 text-sm text-warning">
