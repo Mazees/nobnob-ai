@@ -7,6 +7,8 @@ export class TikTokError extends ApiError {
     this.permanent = permanent; this.retryable = retryable;
   }
 }
+export const TIKTOK_VIDEO_BATCH_SIZE = 20;
+const VIDEO_METRIC_FIELDS = "id,create_time,duration,view_count,like_count,comment_count,share_count";
 const scopes = value => typeof value === "string" ? value.split(/[ ,]+/).filter(Boolean) : [];
 export function createTikTokProvider(config, fetchImpl = fetch) {
   async function call(path, { method = "POST", token, body, signal } = {}) {
@@ -79,6 +81,13 @@ export function createTikTokProvider(config, fetchImpl = fetch) {
       if (!Array.isArray(raw.videos) || typeof raw.has_more !== "boolean" ||
         (raw.has_more && (!Number.isSafeInteger(raw.cursor) || raw.cursor < 0))) throw new TikTokError();
       return raw;
+    },
+    async queryVideos(accessToken, ids, signal) {
+      const raw = await call("/v2/video/query/?fields=" + VIDEO_METRIC_FIELDS, {
+        token: accessToken, signal, body: { filters: { video_ids: ids } },
+      });
+      if (!Array.isArray(raw.videos)) throw new TikTokError();
+      return raw.videos;
     },
     revoke(accessToken, signal) {
       return call("/v2/oauth/revoke/", { body: new URLSearchParams({ client_key: config.clientKey,

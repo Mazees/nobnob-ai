@@ -39,7 +39,6 @@ const toolStatus = {
   get_content_performance: "Mengambil statistik video…",
   create_post: "Menyiapkan usulan postingan baru…",
   update_post: "Menyiapkan usulan perubahan…",
-  link_video: "Memeriksa tautan video…",
   delete_post: "Menyiapkan usulan hapus…",
   apply_post_proposal: "Menerapkan perubahan yang disetujui…",
   cancel_post_proposal: "Membatalkan usulan…",
@@ -50,7 +49,6 @@ const readingMessage = "Membaca pesan…";
 const approveProposalLabel = {
   create_post: "Simpan ke Posts",
   update_post: "Simpan perubahan",
-  link_video: "Tautkan video",
   delete_post: "Hapus Post",
 };
 

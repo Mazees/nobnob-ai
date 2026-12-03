@@ -16,6 +16,6 @@ AI Studio menyimpan percakapan dan jawaban. Tool baca memakai data pengguna yang
 
 Google Trends diambil dari RSS Indonesia lewat HTTP dan disimpan dalam cache memori sepuluh menit. Jawaban menyebut sumber Google, dan volume yang tersedia berarti perkiraan penelusuran. Tool prediksi memerlukan histori lengkap dengan video yang memenuhi syarat. Hasil bisa disimpan melalui usulan Post. Label Berpotensi Naik, Berpotensi Stabil, dan Berpotensi Turun dibandingkan terhadap rata-rata tayangan histori akun.
 
-Tekan tombol persetujuan pada bubble usulan aktif atau pilih `Batalkan`. Balasan persetujuan lewat chat tetap bisa digunakan. Post yang berubah sejak usulan dibuat membutuhkan usulan baru.
+Tekan tombol persetujuan pada bubble usulan aktif atau pilih `Batalkan`. Balasan persetujuan lewat chat tetap bisa digunakan. Post yang berubah sejak usulan dibuat membutuhkan usulan baru. Untuk menautkan video TikTok, buka Post Terjadwal dan pilih **Tandai Sudah Upload**. Usulan penautan lama dari AI Studio tidak mengubah Post.
 
 Setelah skema percakapan tersedia, jalankan migrasi `20261125000200_nobnob_ai_conversation_delete.sql` untuk mengaktifkan **Hapus sesi**. Penghapusan sesi membuang semua pesan dalam sesi tersebut. Post yang sudah dibuat tetap tersedia.

@@ -123,6 +123,7 @@ export async function runAgent({
       "Volume Google adalah perkiraan penelusuran. Hashtag buatanmu adalah saran. Jangan klaim sedang tren di TikTok atau memiliki jumlah posting tertentu.",
       "Jika data tren gagal atau tidak relevan, beri tahu pengguna singkat dan lanjutkan dari konteks usahanya.",
       "Saat memanggil tool, gunakan tool call tanpa teks pendahuluan.",
+      "Untuk menautkan video TikTok, arahkan pengguna ke Post Terjadwal lalu Tandai Sudah Upload untuk memilih video dari akun terhubung.",
       "Gunakan Markdown sederhana pada jawaban bila membantu pembacaan.",
       "Jika menyajikan satu ide konten yang sudah matang, siapkan usulan create_post berstatus draft dengan judul dan konsep lengkap agar pengguna bisa menyimpannya. Jika memberi beberapa opsi, biarkan pengguna memilih satu dulu.",
       "Tool mutasi hanya membuat usulan. Jangan mengaku telah mengubah data. Saat merevisi, buat usulan baru. Waktu jadwal memakai WIB.",

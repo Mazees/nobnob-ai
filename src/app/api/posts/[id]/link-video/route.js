@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/auth/requireUser";
 import { success, failure, readJson, verifyOrigin } from "@/lib/api/errors";
 import { createPostsService } from "@/features/posts/postsService";
+import { accountsService } from "@/features/accounts/server";
 
 export async function POST(request, { params }) {
   try {
@@ -10,6 +11,7 @@ export async function POST(request, { params }) {
       await createPostsService(supabase, user.id).link(
         (await params).id,
         await readJson(request),
+        token => accountsService(user.id).resolveVideoSelection(token),
       ),
     );
   } catch (error) {

@@ -5,6 +5,8 @@ import {
   createPostSchema,
   updatePostSchema,
   linkVideoSchema,
+  importVideoSchema,
+  normalizeHashtags,
   listPostsSchema,
   idSchema,
   preparePost,
@@ -82,6 +84,16 @@ export function createPostsService(supabase, userId) {
   }
   return {
     get,
+    async linkedVideoPosts(videoIds) {
+      const ids = [...new Set(videoIds.filter(id => /^\d+$/.test(id)))];
+      if (!ids.length) return new Map();
+      const { data, error } = await table()
+        .select("id,video_url")
+        .eq("user_id", userId)
+        .or(ids.map(id => "video_url.like.*/video/" + id).join(","));
+      checkDatabase(error);
+      return new Map(data.map(post => [post.video_url.split("/").at(-1), post.id]));
+    },
     async list(params) {
       const { q, status, page } = listPostsSchema.parse(params);
       let query = table()
@@ -149,7 +161,19 @@ export function createPostsService(supabase, userId) {
         );
       return null;
     },
-    async link(id, body) {
+    async importVideo(body, resolveVideo) {
+      const { selection_token: token, title, content } = importVideoSchema.parse(body);
+      const video = await resolveVideo(token);
+      const tags = normalizeHashtags(video.caption.match(/#[\p{L}\p{N}_]+/gu) ?? []);
+      const hashtags = [...new Map(tags.map(tag => [tag.toLowerCase(), tag])).values()];
+      const { data, error } = await table()
+        .insert({ ...video, title, content, hashtags, status: "uploaded", user_id: userId })
+        .select(POST_COLUMNS)
+        .single();
+      checkDatabase(error);
+      return data;
+    },
+    async link(id, body, resolveVideo) {
       const input = linkVideoSchema.parse(body);
       const previous = await get(id);
       if (previous.status !== "scheduled")
@@ -158,11 +182,15 @@ export function createPostsService(supabase, userId) {
           "INVALID_STATUS",
           "Hanya Post Terjadwal yang dapat ditandai Sudah Upload.",
         );
-      return update(
-        previous,
-        { video_url: input.video_url, status: "uploaded" },
-        input.updated_at,
-      );
+      if (input.updated_at !== previous.updated_at)
+        throw new ApiError(409, "POST_CHANGED", "Post telah diubah. Muat ulang sebelum menyimpan lagi.");
+      const { video_url, scheduled_at } = await resolveVideo(input.selection_token);
+      return update(previous, {
+        video_url, scheduled_at, status: "uploaded",
+        ...(previous.prediction && Date.parse(previous.scheduled_at) !== Date.parse(scheduled_at) && {
+          prediction: { ...previous.prediction, status: "stale" },
+        }),
+      }, input.updated_at);
     },
   };
 }

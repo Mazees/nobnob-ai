@@ -1,7 +1,7 @@
 import { createTool } from "react-agent-js";
 import { accountsService } from "../accounts/server";
 import { createPostsService } from "../posts/postsService";
-import { createPostSchema, updatePostSchema, linkVideoSchema, idSchema, preparePost, fromWibInput, toWibInput } from "../posts/postSchema";
+import { createPostSchema, updatePostSchema, idSchema, preparePost, fromWibInput, toWibInput } from "../posts/postSchema";
 import { predict } from "./agentPrediction";
 import { getTrendingTopics } from "./trends";
 
@@ -48,10 +48,7 @@ export function buildAgentTools({ user, supabase }, history) {
     if (name === "update_post") {
       changes = predictionId && !Object.keys(input).length ? {} : preparePost(updatePostSchema.parse(input), previous);
     }
-    if (name === "link_video") {
-      if (previous.status !== "scheduled") return { error: "Hanya Post Terjadwal yang bisa ditautkan." };
-      changes = { video_url: linkVideoSchema.parse(input).video_url, status: "uploaded" };
-    }
+
     if (predictionId) {
       const result = [...knownPredictions, ...predictions].find(item => item.prediction_id === predictionId);
       const post = { ...previous, ...changes };
@@ -120,7 +117,6 @@ export function buildAgentTools({ user, supabase }, history) {
       }),
     tool("create_post", "Siapkan usulan membuat Post. Butuh persetujuan di chat.", postFields, ["title", "status"], true, args => propose("create_post", args)),
     tool("update_post", "Siapkan usulan mengedit, menjadwalkan atau membatalkan jadwal Post.", { post_id: id, ...postFields }, ["post_id"], true, args => propose("update_post", args)),
-    tool("link_video", "Siapkan usulan menautkan URL video TikTok ke Post Terjadwal.", { post_id: id, video_url: { ...string, maxLength: 500 } }, ["post_id", "video_url"], true, args => propose("link_video", args)),
     tool("delete_post", "Siapkan usulan menghapus Post yang disebut pengguna.", { post_id: id }, ["post_id"], true, args => propose("delete_post", args)),
   ];
   return { tools, predictions, getProposal: () => proposal, getTrendSource: () => trendSource };

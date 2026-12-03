@@ -281,18 +281,18 @@ Berhasil: `{ data, meta }`. Gagal: `{ error: { code, message, fields? }, request
 | GET /api/accounts/tiktok/connect | Novan | Mulai OAuth untuk pemilik sesi |
 | GET /api/accounts/tiktok/callback | Novan | Periksa state, ikat koneksi dan simpan token aman |
 | POST /api/accounts/tiktok/disconnect | Novan | Putus koneksi sendiri |
-| GET /api/accounts/tiktok/videos | Novan | Daftar akun sendiri, cursor/pagination |
+| GET /api/accounts/tiktok/videos | Novan | Daftar akun sendiri dengan cursor, `linked_post_id` dan `selection_token` untuk video yang dapat dipilih |
 | GET /api/accounts/tiktok/videos/[id] | Novan | Detail dan hubungan Post sendiri |
 | POST /api/accounts/tiktok/sync | Novan | Mulai/lanjut pengambilan data pemilik |
 | GET /api/accounts/tiktok/sync | Novan | Status/progres proses pemilik |
 | GET/POST /api/posts | Mada | Daftar/cari/filter dan buat Post sendiri |
 | GET/PATCH/DELETE /api/posts/[id] | Mada | Detail/edit/hapus Post sendiri |
-| POST /api/posts/[id]/link-video | Mada + resolver Novan | Konfirmasi unggah pada Post sendiri |
-| POST /api/posts/import-tiktok | Mada + resolver Novan | Buat Post dari modal Accounts |
+| POST /api/posts/[id]/link-video | Mada + resolver Novan | Konfirmasi unggah dengan `{ selection_token, updated_at }` pada Post Terjadwal sendiri |
+| POST /api/posts/import-tiktok | Mada + resolver Novan | Buat Post Sudah Upload dengan `{ selection_token, title, content }` dari modal Accounts |
 | POST /api/predictions | Mada | Prediksi calon Post dengan histori koneksi sendiri |
 | GET /api/posts/[id]/predictions/latest | Mada | Hasil tersimpan dan freshness sendiri |
 | GET /api/calendar | Cleo | Jadwal Posts sendiri pada rentang WIB |
-| GET /api/analytics | Cleo | Statistik konten tertaut sendiri |
+| GET /api/analytics | Cleo | Statistik konten tertaut sendiri dari TikTok Display API |
 | GET /api/dashboard | Mada | Ringkasan Posts/statistik/error sendiri |
 | GET/POST /api/ai/conversations | Mada | Daftar sesi pribadi dengan pagination dan buat sesi saat pesan pertama dikirim |
 | PATCH /api/ai/conversations/[id] | Mada | Ganti judul sesi sendiri; body hanya `{ title }` |
@@ -311,8 +311,8 @@ Tidak ada endpoint Settings whitelist atau role. Tidak perlu workspaceId pada pa
 - Daftar Posts: cari judul, filter Semua/Draft/Terjadwal/Sudah Upload, pagination 20 item, urutan pembaruan terbaru, selalu dibatasi pemilik.
 - Modal Buat Post: judul, konsep/script, durasi `HH:MM:SS`, caption, hashtag, tanggal/jam. Judul wajib setelah trim dan maksimal 160 karakter. Durasi opsional, tetapi bila diisi valid dan lebih dari nol; simpan detik. Hashtag array tanpa duplikasi.
 - Input waktu selalu WIB, simpan UTC. Draft memiliki jadwal/URL null. Terjadwal wajib jadwal dan URL null. Jadwal lampau boleh dengan peringatan/penanda terlewat. Batalkan Jadwal kembali Draft dan mengosongkan jadwal.
-- Tandai Sudah Upload meminta link penuh video. Tahap CRUD saat ini memvalidasi format, membuang query/fragmen, lalu menyimpan status uploaded dan URL dengan penjelasan kepemilikan belum diperiksa. Tahap resmi berikutnya memverifikasi video terhadap koneksi pemilik sebelum penyimpanan atomik.
-- Duplikasi ID video pada Post lain milik pengguna yang sama → 409. Edit isi uploaded mempertahankan status. PATCH memakai updated_at untuk konflik perubahan tanpa kolom version.
+- Tandai Sudah Upload membuka daftar video publik belum tertaut dari akun TikTok pengguna. Server memeriksa bukti pilihan dan menyimpan URL, status uploaded serta tanggal unggah aktual dalam satu update. Pengguna AI Studio diarahkan ke tindakan ini untuk menautkan video.
+- Duplikasi ID video pada Post lain milik pengguna yang sama → 409. Edit isi uploaded mempertahankan status dan tanggal unggah. PATCH memakai updated_at untuk konflik perubahan tanpa kolom version.
 - Hapus memerlukan konfirmasi. Menutup form yang berubah meminta konfirmasi; gagal simpan mempertahankan isian dan tombol dinonaktifkan selama request.
 - Accounts menampilkan daftar/detail tertaut dan belum tertaut dari koneksi sendiri. Modal impor meminta judul dan konsep/script; server mengambil caption/hashtag, durasi bila tersedia, URL, dan tanggal unggah dari video terverifikasi. scheduled_at memakai tanggal unggah aktual, status uploaded. Tanggal tidak tersedia → error dan pertahankan isian.
 - Calendar mengubah jadwal lewat API Posts yang sama. Mutasi menginvalidasi Posts/Calendar/Dashboard; penautan/hapus juga Accounts/Analytics dalam cache pemilik.
@@ -502,7 +502,7 @@ Kontrak helper yang dipakai halaman: client membaca user, business dan queryKeys
 
 ### Catatan implementasi Dashboard — 24 November 2026
 
-Overview interaktif telah memakai data Posts pemilik melalui GET /api/dashboard: kartu status, aktivitas pembuatan Post 7/30 hari WIB, agenda mendatang/terlewat, enam pembaruan terbaru, refresh, dan pembuatan Post dari modal bersama. Pilihan tanggal grafik kini membuka daftar konten harian berhalaman; judul membuka pratinjau read-only; agenda dapat difilter Hari Ini, 7 Hari, atau Semua Jadwal dalam WIB. Dashboard juga membaca laporan Analytics Cleo melalui query/cache pemilik dan periode yang sama. Ringkasan performa serta tiga konten teratas muncul saat statistik tersedia. Data saat ini berasal dari halaman publik TikTok dan dapat gagal; ini belum merupakan integrasi OAuth/API resmi. Filter memakai tanggal publikasi asli, tidak menebak dari jadwal Post. Nilai tidak tersedia tetap null, dan grafik mengelompokkan statistik saat ini menurut tanggal publikasi, bukan pertambahan harian. Rincian kontrak dan batas tahap implementasi terdapat pada [dokumen Dashboard](docs/features/dashboard.md). Tidak ada migrasi database.
+Overview interaktif telah memakai data Posts pemilik melalui GET /api/dashboard: kartu status, aktivitas pembuatan Post 7/30 hari WIB, agenda mendatang/terlewat, enam pembaruan terbaru, refresh, dan pembuatan Post dari modal bersama. Pilihan tanggal grafik kini membuka daftar konten harian berhalaman; judul membuka pratinjau read-only; agenda dapat difilter Hari Ini, 7 Hari, atau Semua Jadwal dalam WIB. Dashboard juga membaca laporan Analytics Cleo melalui query/cache pemilik dan periode yang sama. Ringkasan performa serta tiga konten teratas muncul saat statistik tersedia. Laporan performa memakai TikTok Display API melalui koneksi pemilik untuk membaca statistik video tertaut dalam batch maksimal 20 ID. Filter memakai tanggal publikasi asli, tidak menebak dari jadwal Post. Nilai tidak tersedia tetap null, dan grafik mengelompokkan statistik saat ini menurut tanggal publikasi, bukan pertambahan harian. Rincian kontrak dan batas tahap implementasi terdapat pada [dokumen Dashboard](docs/features/dashboard.md). Tidak ada migrasi database.
 
 ### S1-10 Vault token TikTok — 24 November 2026
 

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ApiError, failure, success } from "../../lib/api/errors.js";
 import { COOKIE_NAME } from "./accountsService.js";
+import { createPostsService } from "../posts/postsService.js";
 const cookie = (value, age) => COOKIE_NAME + "=" + value + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + age;
 function readBinding(request) {
   const item = (request.headers.get("cookie") || "").split(";").map(value => value.trim()).find(value => value.startsWith(COOKIE_NAME + "="));
@@ -34,7 +35,8 @@ export function createAccountsHandlers({ authenticate, serviceFor, configFor, se
       const query = Object.fromEntries(new URL(request.url).searchParams);
       if (action === "videos") {
         const parsed = z.object({ cursor: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional() }).strict().parse(query);
-        const result = await service.videos(parsed.cursor, request.signal);
+        const result = await service.videos(parsed.cursor, request.signal,
+          ids => createPostsService(context.supabase, user.id).linkedVideoPosts(ids));
         return success(result.data, result.meta);
       }
       if (action === "history") {

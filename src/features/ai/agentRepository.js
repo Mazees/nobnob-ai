@@ -43,7 +43,7 @@ async function applyPost(db, userId, proposal) {
   const where = " where id = $1 and user_id = $2 and updated_at = $3::timestamptz returning id";
   if (tool === "delete_post")
     return (await db.query("delete from public.posts" + where, [postId, userId, version])).rows[0]?.id;
-  if (!["update_post", "link_video"].includes(tool)) throw new Error("Invalid proposal");
+  if (tool !== "update_post") throw new Error("Invalid proposal");
   return (await db.query(
     "update public.posts set " + entries.map(([name], index) => name + " = $" + (index + 4)).join(",") + where,
     [postId, userId, version, ...entries.map(([, value]) => value)],
@@ -83,7 +83,9 @@ export function createAgentRepository(userId, conversationId, messageId, databas
   async function decide(db, proposal, proposalId, approved) {
     let postId;
     let content = "Usulan dibatalkan.";
-    if (approved) {
+    if (approved && proposal.tool === "link_video") {
+      content = "Buka Post Terjadwal, pilih Tandai Sudah Upload, lalu pilih video dari akun TikTok terhubung.";
+    } else if (approved) {
       await db.query("savepoint post_change");
       try {
         postId = await applyPost(db, userId, proposal);

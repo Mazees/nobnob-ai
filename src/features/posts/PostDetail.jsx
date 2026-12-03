@@ -2,15 +2,13 @@
 import { useWorkspace } from "@/components/WorkspaceQueryProvider";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, TextInput } from "@/components/Controls";
-import { useUnsavedChanges } from "./useUnsavedChanges";
+import { Button } from "@/components/Controls";
 import { postsRequest } from "./postsApi";
+import LinkVideoForm from "./LinkVideoForm";
 import { invalidatePosts } from "./queryKeys";
-import { formatDuration, linkVideoSchema } from "./postSchema";
+import { formatDuration } from "./postSchema";
 import {
   Card,
   ErrorMessage,
@@ -23,85 +21,6 @@ import {
   QueryError,
 } from "./PostsUi";
 
-function LinkVideoForm({
-  post,
-  onSaved,
-  onCancel,
-  onBusyChange,
-  onDirtyChange,
-}) {
-  const [error, setError] = useState(null);
-  const client = useQueryClient();
-  const { user, queryKeys } = useWorkspace();
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting, isDirty },
-  } = useForm({
-    resolver: zodResolver(linkVideoSchema),
-    defaultValues: { video_url: "" },
-  });
-  const allowNavigation = useUnsavedChanges(isDirty || isSubmitting);
-  useEffect(() => {
-    onDirtyChange(isDirty);
-  }, [isDirty, onDirtyChange]);
-  async function submit(values) {
-    setError(null);
-    onBusyChange(true);
-    try {
-      const result = await postsRequest(`/${post.id}/link-video`, {
-        method: "POST",
-        body: { ...values, updated_at: post.updated_at },
-      });
-      client.setQueryData(queryKeys.post(post.id), result);
-      await invalidatePosts(client, user.id);
-      allowNavigation();
-      onSaved();
-    } catch (problem) {
-      setError(problem);
-    } finally {
-      onBusyChange(false);
-    }
-  }
-  return (
-    <form noValidate onSubmit={handleSubmit(submit)} className="space-y-4">
-      <p className="text-sm text-muted">
-        Masukkan link penuh video yang sudah diunggah.
-      </p>
-      <TextInput
-        label="Link video TikTok"
-        type="url"
-        placeholder="https://www.tiktok.com/@username/video/123456789"
-        required
-        disabled={isSubmitting}
-        aria-invalid={!!errors.video_url}
-        aria-describedby="video-url-help"
-        {...register("video_url")}
-      />
-      {errors.video_url && (
-        <p role="alert" className="text-sm text-danger">
-          {errors.video_url.message}
-        </p>
-      )}
-      <p
-        id="video-url-help"
-        className="rounded-control bg-warning-soft p-3 text-xs text-warning"
-      >
-        Tahap ini hanya memeriksa format link. Kepemilikan video belum diperiksa
-        melalui TikTok API. Link pendek belum diterima.
-      </p>
-      <ErrorMessage error={error} />
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" disabled={isSubmitting} onClick={onCancel}>
-          Batal
-        </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Menyimpan…" : "Konfirmasi Sudah Upload"}
-        </Button>
-      </div>
-    </form>
-  );
-}
 export function PostDetail() {
   const { id } = useParams();
   const router = useRouter();
@@ -235,16 +154,12 @@ export function PostDetail() {
                   >
                     {post.video_url}
                   </a>
-                  <p className="mt-3 text-xs text-muted">
-                    Kepemilikan video belum diperiksa melalui TikTok API.
-                    Statistik belum tersedia.
-                  </p>
                 </Card>
               )}
             </div>
             <div className="space-y-4">
               <Card className="space-y-4">
-                <h2 className="font-semibold">Jadwal upload</h2>
+                <h2 className="font-semibold">{post.status === "uploaded" ? "Waktu upload" : "Jadwal upload"}</h2>
                 <p className="text-sm font-medium">
                   <WibDate value={post.scheduled_at} />
                 </p>
@@ -295,7 +210,7 @@ export function PostDetail() {
         <PostDialog
           title={
             dialog === "link"
-              ? "Tandai Sudah Upload"
+              ? "Pilih video TikTok"
               : dialog === "delete"
                 ? "Hapus Post?"
                 : "Batalkan jadwal?"

@@ -1,7 +1,10 @@
 "use client";
 import Image from "next/image";
+import Link from "next/link";
+import ImportVideoDialog from "./ImportVideoDialog";
+import { accountVideoRows, useAccountVideos } from "./useAccountVideos";
 import { useEffect, useState } from "react";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWorkspace } from "@/components/WorkspaceQueryProvider";
 import { Button } from "@/components/Controls";
 import { Card, PostHeader, PostDialog, QueryError, WibDate } from "@/features/posts/PostsUi";
@@ -20,17 +23,12 @@ export default function AccountsWorkspace({ connectionResult }) {
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState("");
   const [before, setBefore] = useState("");
+  const [importVideo, setImportVideo] = useState(null);
   const connectionKey = [...queryKeys.accounts, "connection"];
   const connection = useQuery({ queryKey: connectionKey, queryFn: ({ signal }) => accountsRequest("", { signal }), refetchOnMount: "always" });
   const account = connection.data?.data;
   const connected = account?.status === "connected" && account.has_token;
-  const videoKey = [...queryKeys.accounts, "videos", account?.id, account?.last_sync_at];
-  const videos = useInfiniteQuery({
-    queryKey: videoKey, enabled: !!connected, initialPageParam: null,
-    queryFn: ({ pageParam, signal }) => accountsRequest("/videos" + (pageParam != null ? "?cursor=" + pageParam : ""), { signal }),
-    getNextPageParam: (page, pages, previous) => page.meta.has_more && page.meta.next_cursor !== previous && !pages.slice(0,-1).some(old => old.meta.next_cursor === page.meta.next_cursor) ? page.meta.next_cursor : undefined,
-    retry: false,
-  });
+  const videos = useAccountVideos({ account, enabled: !!connected });
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = videos;
   useEffect(() => {
     if (connected && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
@@ -51,7 +49,7 @@ export default function AccountsWorkspace({ connectionResult }) {
       await Promise.all([queryKeys.analytics, queryKeys.dashboard].map(queryKey => client.invalidateQueries({ queryKey })));
     },
   });
-  const rows = [...new Map((videos.data?.pages ?? []).flatMap(page => page.data).map(video => [video.id, video])).values()];
+  const rows = accountVideoRows(videos.data);
   const report = history.data?.data;
   const stopped = videos.data?.pages.at(-1)?.meta.has_more && !videos.hasNextPage;
   return <>
@@ -98,7 +96,14 @@ export default function AccountsWorkspace({ connectionResult }) {
                   {video.description && video.description !== video.title && <p className="mt-1 line-clamp-2 wrap-anywhere text-xs text-muted">{video.description}</p>}
                   <p className="mt-2 text-xs text-muted">{video.published_at ? <WibDate value={video.published_at} /> : "Tanggal publikasi belum tersedia"}</p>
                   <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">{[["views","Views"],["likes","Likes"],["comments","Komentar"],["shares","Shares"]].map(([key,label]) => <div key={key}><dt className="text-[10px] text-muted">{label}</dt><dd className="wrap-anywhere text-xs font-semibold tabular-nums">{number(video.metrics[key])}</dd></div>)}</dl>
-                  {video.share_url && <a href={video.share_url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-xs font-semibold text-primary">Buka di TikTok ↗</a>}
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    {video.share_url && <a href={video.share_url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-primary">Buka di TikTok ↗</a>}
+                    {video.linked_post_id ? <>
+                      <span className="rounded-full bg-success-soft px-2 py-1 text-xs text-success">Tertaut</span>
+                      <Link href={`/dashboard/posts/${video.linked_post_id}`} className="text-xs font-semibold text-primary">Buka Post</Link>
+                    </> : video.selection_token &&
+                      <Button variant="secondary" onClick={() => setImportVideo(video)}>Buat Post dari video</Button>}
+                  </div>
                 </div>
               </li>)}</ul>}
             {videos.isFetchingNextPage && <p role="status" className="mt-4 text-xs text-muted">Mengambil halaman berikutnya…</p>}
@@ -116,6 +121,11 @@ export default function AccountsWorkspace({ connectionResult }) {
           </Card>
         </>}
       </div>}
+    {importVideo && <ImportVideoDialog video={importVideo} current={rows.find(video => video.id === importVideo.id)}
+      reload={videos.refetch} onClose={() => setImportVideo(null)} onSaved={() => {
+        setImportVideo(null);
+        setNotice("Post berhasil dibuat dari video TikTok.");
+      }} />}
     {confirming && <PostDialog title="Putuskan koneksi TikTok?" busy={disconnect.isPending} onRequestClose={() => { if (!disconnect.isPending) setConfirming(false); }}>
       <p className="text-sm leading-relaxed text-muted">NobNob akan berhenti menggunakan koneksi ini. Post yang telah Anda simpan tetap tersedia.</p>
       {disconnect.isError && <p role="alert" className="mt-4 text-sm text-danger">{disconnect.error.message}</p>}

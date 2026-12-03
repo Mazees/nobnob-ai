@@ -47,8 +47,12 @@ Semua endpoint memerlukan sesi dan onboarding. Body/parameter pemilik tidak dite
 | GET /api/accounts/tiktok/connect | Memulai state terikat sesi dan redirect OAuth |
 | GET /api/accounts/tiktok/callback | Memeriksa state/scope/identitas, menyimpan envelope, kembali ke Accounts dengan kode hasil aman |
 | POST /api/accounts/tiktok/disconnect | Memutus koneksi sendiri; origin wajib sesuai callback origin |
-| GET /api/accounts/tiktok/videos?cursor=... | Satu halaman maksimal 20 video, next_cursor, has_more dan fetched_at |
+| GET /api/accounts/tiktok/videos?cursor=... | Satu halaman maksimal 20 video. Tiap video memuat `linked_post_id` atau `selection_token` bila dapat dipilih. Meta memuat `next_cursor`, `has_more` dan `fetched_at`. |
+| POST /api/posts/[id]/link-video | Terima `{ selection_token, updated_at }` dan tandai Post Terjadwal sebagai Sudah Upload dengan tanggal unggah aktual. |
+| POST /api/posts/import-tiktok | Terima `{ selection_token, title, content }` dan buat Post Sudah Upload. Respons 201 berisi Post yang dibuat. |
 | GET /api/accounts/tiktok/history?before=... | Histori agregat sebelum timestamp target; default waktu request |
+
+Analytics dan ringkasan performa Dashboard memakai koneksi yang sama. Backend meminta statistik hanya untuk ID video tertaut melalui `POST /v2/video/query/`. Meta laporan menandai sumber `tiktok_display_api`. Statistik disimpan sementara di memori server hingga lima menit per pengguna dan versi koneksi.
 
 Status akun: not_connected, connected, disconnected, reconnect_required. Jika konfigurasi belum tersedia, endpoint mengembalikan 503 yang aman. Tidak ada fallback scraping atau fixture pada endpoint Accounts.
 
@@ -78,6 +82,8 @@ Gunakan accountsService(user.id).history(before, signal) dari modul server. user
   }
 }
 ```
+
+Bukti pilihan video berlaku lima menit dan terikat ke pengguna dan versi koneksi. Penautan memakai metadata daftar yang telah diambil, sehingga konfirmasi tidak memanggil TikTok lagi. Jika video sudah tertaut atau pilihan sudah kedaluwarsa, API mengembalikan 409 dan pengguna dapat memuat ulang daftar. Pemilih memakai Post milik pengguna untuk menyembunyikan video tertaut. Tahap ini tidak mengubah grant Supabase.
 
 Histori mencakup seluruh video publik yang berhasil diberikan API untuk akun terotorisasi; bukan hanya video tertaut ke Post dan bukan data privat/terhapus. Metadata/statistik tidak menjadi arsip permanen di database/browser storage. Cache hanya memori dengan key pemilik+epoch koneksi, maksimum lima menit dan 200 entri; disconnect/reconnect membuat cache lama tidak dapat digunakan. Cache tidak dijamin bertahan antarmesin serverless.
 

@@ -25,7 +25,12 @@ export default function PerformanceSummary({ query, period, onPreview }) {
           </div>
           <Link href={`/dashboard/analytics?period=${period}`} className="py-1 text-xs font-semibold text-primary">Lihat Analytics →</Link>
         </div>
-        {query.isError && <div className="mt-3"><QueryError error={query.error} retry={() => query.refetch()} />{hasMetrics && <p className="mt-2 text-xs text-muted">Menampilkan statistik terakhir yang berhasil dimuat.</p>}</div>}
+        {query.isError && <div className="mt-3">
+          <QueryError error={query.error} retry={() => query.refetch()} />
+          {query.error?.code === "TIKTOK_RECONNECT_REQUIRED" &&
+            <Link href="/dashboard/accounts" className="mt-2 inline-block text-xs font-semibold text-primary">Buka Accounts</Link>}
+          {hasMetrics && <p className="mt-2 text-xs text-muted">Menampilkan statistik terakhir yang berhasil dimuat.</p>}
+        </div>}
         {hasMetrics && <>
           <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {METRIC_CONFIGS.map(metric => <div key={metric.key}>

@@ -238,33 +238,24 @@ export function PostForm({
           <PostPrediction inputs={predictionInputs} disabled={busy} onResult={setPrediction} />
         )}
         <Card className="space-y-4">
-          <div>
-            <h2 className="font-semibold">Rencana upload</h2>
-            <p className="mt-1 text-xs text-muted">
-              Unggah konten secara manual melalui TikTok.
-            </p>
-          </div>
+          <h2 className="font-semibold">{post?.status === "uploaded" ? "Waktu upload" : "Rencana upload"}</h2>
           <TextInput
             label="Tanggal dan jam upload"
             type="datetime-local"
             {...fieldProps("schedule")}
+            readOnly={post?.status === "uploaded"}
           />
-          <p className="text-xs text-muted">
+          {post?.status !== "uploaded" && <p className="text-xs text-muted">
             Zona waktu WIB (Asia/Jakarta). Jadwal tidak disimpan untuk Draft.
-          </p>
+          </p>}
           {fieldError("schedule")}
-          {past && (
+          {past && post?.status !== "uploaded" && (
             <p
               role="status"
               className="rounded-control bg-warning-soft p-3 text-xs text-warning"
             >
               Waktu ini sudah lewat. Post tetap boleh dijadwalkan dan akan
               ditandai Terlewat.
-            </p>
-          )}
-          {post?.status === "uploaded" && (
-            <p className="text-sm text-success">
-              Status tetap Sudah Upload setelah disimpan.
             </p>
           )}
           <ErrorMessage error={saveError} />

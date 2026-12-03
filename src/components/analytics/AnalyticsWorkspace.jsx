@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 import { useWorkspace } from "@/components/WorkspaceQueryProvider";
 import { AnalyticsCharts } from "@/components/analytics/AnalyticsCharts";
@@ -68,13 +69,17 @@ export function AnalyticsWorkspace({ initialTodayWib, initialPeriod = "30d" }) {
           className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-danger/30 bg-surface px-3.5 py-2.5 text-xs text-danger"
         >
           <span>{loadError}</span>
-          <button
-            type="button"
-            className="h-8 rounded-control border border-border bg-surface px-3 text-xs font-semibold text-foreground transition-colors hover:bg-background disabled:opacity-50"
-            onClick={() => void analyticsQuery.refetch()}
-          >
-            Coba lagi
-          </button>
+          {analyticsQuery.error?.code === "TIKTOK_RECONNECT_REQUIRED" ? (
+            <Link href="/dashboard/accounts" className="text-xs font-semibold text-primary">Buka Accounts</Link>
+          ) : (
+            <button
+              type="button"
+              className="h-8 rounded-control border border-border bg-surface px-3 text-xs font-semibold text-foreground transition-colors hover:bg-background disabled:opacity-50"
+              onClick={() => void analyticsQuery.refetch()}
+            >
+              Coba lagi
+            </button>
+          )}
         </div>
       )}
 

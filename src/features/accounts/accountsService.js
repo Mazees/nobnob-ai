@@ -3,12 +3,15 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { ApiError } from "../../lib/api/errors.js";
 import { createTokenCipher, hashSecret } from "./tokenCrypto.js";
+import { createVideoSelection } from "./videoSelection.js";
+import { TIKTOK_VIDEO_BATCH_SIZE, TikTokError } from "./provider.js";
 import { collectAccountHistory, normalizeTikTokVideo, safeHttps } from "./history.js";
 export const COOKIE_NAME = "__Host-nobnob-tiktok-state";
 const reconnect = () => new ApiError(409, "TIKTOK_RECONNECT_REQUIRED", "Hubungkan kembali akun TikTok untuk melanjutkan.");
 export function createAccountsService({ repository: repo, provider, config, cache = new Map() }, userId) {
   z.uuid().parse(userId);
   const cipher = createTokenCipher(config.key);
+  const selections = createVideoSelection(config.key);
   const clearCache = () => { for (const key of cache.keys()) if (key.startsWith(userId + ":")) cache.delete(key); };
   function put(key, value) {
     cache.delete(key); cache.set(key, { value, expires: Date.now() + 300000 });
@@ -59,6 +62,12 @@ export function createAccountsService({ repository: repo, provider, config, cach
       }
     }
   }
+  async function invalidateAccess(connection) {
+    const lease = randomUUID();
+    if (await repo.claim_refresh(userId, connection.version, lease)) await repo.fail_refresh(userId, lease, true);
+    clearCache();
+  }
+
   async function page(cursor, signal) {
     const { connection, token } = await access(signal);
     const key = userId + ":" + connection.epoch + ":page:" + (cursor ?? "first");
@@ -67,16 +76,11 @@ export function createAccountsService({ repository: repo, provider, config, cach
     let raw;
     try { raw = await provider.list(token, cursor, signal); }
     catch (error) {
-      if (error.permanent) {
-        // Obtain a lease so invalidation is fenced against a simultaneous reconnect.
-        const lease = randomUUID();
-        if (await repo.claim_refresh(userId, connection.version, lease)) await repo.fail_refresh(userId, lease, true);
-        clearCache();
-      }
+      if (error.permanent) await invalidateAccess(connection);
       throw error;
     }
     const result = { videos: raw.videos.map(normalizeTikTokVideo), cursor: raw.has_more ? raw.cursor : null,
-      has_more: raw.has_more, fetched_at: new Date().toISOString() };
+      has_more: raw.has_more, fetched_at: new Date().toISOString(), epoch: connection.epoch };
     await assertCurrent(connection); put(key, result);
     return result;
   }
@@ -102,10 +106,73 @@ export function createAccountsService({ repository: repo, provider, config, cach
         safeHttps(profile.avatar_url), tokens.expires_at, cipher.encrypt(tokens, userId, tokens.open_id), tokens.scopes);
       clearCache();
     },
-    async videos(cursor, signal) {
+    async videos(cursor, signal, linkedPosts) {
       const result = await page(cursor, signal);
-      return { data: result.videos.filter(Boolean), meta: { next_cursor: result.cursor,
-        has_more: result.has_more, invalid_video_count: result.videos.filter(v => !v).length, fetched_at: result.fetched_at } };
+      const videos = result.videos.filter(Boolean);
+      const links = linkedPosts ? await linkedPosts(videos.map(video => video.id)) : new Map();
+      return { data: videos.map(video => {
+        const linkedPostId = links.get(video.id) ?? null;
+        return { ...video, linked_post_id: linkedPostId,
+          selection_token: linkedPostId ? null : selections.issue(video, userId, result.epoch) };
+      }), meta: { next_cursor: result.cursor, has_more: result.has_more,
+        invalid_video_count: result.videos.length - videos.length, fetched_at: result.fetched_at } };
+    },
+    async videoMetrics(videoIds, signal) {
+      const ids = [...new Set(videoIds)].filter(id => typeof id === "string" && /^\d+$/.test(id)).sort();
+      const source = "tiktok_display_api";
+      if (!ids.length) return { videos: [], fetch_meta: { source, fetched_at: null } };
+
+      const deadline = AbortSignal.timeout(15000);
+      const requestSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
+      const { connection, token } = await access(requestSignal);
+      const videos = new Map();
+      let next = 0;
+      let oldestFetch = null;
+      let failure;
+      let authorizationFailure;
+
+      async function loadBatch() {
+        while (next < ids.length && !requestSignal.aborted && !authorizationFailure) {
+          const batch = ids.slice(next, next + TIKTOK_VIDEO_BATCH_SIZE);
+          next += TIKTOK_VIDEO_BATCH_SIZE;
+          const key = userId + ":" + connection.epoch + ":metrics:" + batch.join(",");
+          const cached = cache.get(key);
+          let result = cached?.expires > Date.now() ? cached.value : null;
+          if (!result) {
+            try {
+              const raw = await provider.queryVideos(token, batch, requestSignal);
+              const requested = new Set(batch);
+              const normalized = raw.map(normalizeTikTokVideo).filter(video => video && requested.has(video.id));
+              result = { videos: normalized, fetchedAt: new Date().toISOString() };
+              put(key, result);
+            } catch (error) {
+              if (error.permanent) authorizationFailure = error;
+              failure ??= error;
+              continue;
+            }
+          }
+          for (const video of result.videos) videos.set(video.id, video);
+          if (!oldestFetch || result.fetchedAt < oldestFetch) oldestFetch = result.fetchedAt;
+        }
+      }
+
+      await Promise.all(Array.from({ length: Math.min(3, Math.ceil(ids.length / TIKTOK_VIDEO_BATCH_SIZE)) }, loadBatch));
+      signal?.throwIfAborted();
+      if (authorizationFailure) {
+        await invalidateAccess(connection);
+        throw reconnect();
+      }
+      await assertCurrent(connection);
+      if (!oldestFetch && (failure || deadline.aborted)) throw failure ?? new TikTokError("TIKTOK_NETWORK_ERROR", false, true);
+      return {
+        videos: [...videos.values()].map(video => ({ ...video, videoId: video.id })),
+        fetch_meta: { source, fetched_at: oldestFetch },
+      };
+    },
+    async resolveVideoSelection(token) {
+      const connection = await current();
+      if (!connection || connection.status !== "connected" || !connection.envelope) throw reconnect();
+      return selections.read(token, userId, connection.epoch);
     },
     async history(before, signal) {
       const connection = await current();
