@@ -85,6 +85,10 @@ export function createAgentRepository(userId, conversationId, messageId, databas
     let content = "Usulan dibatalkan.";
     if (approved && proposal.tool === "link_video") {
       content = "Buka Post Terjadwal, pilih Tandai Sudah Upload, lalu pilih video dari akun TikTok terhubung.";
+    } else if (approved && proposal.tool === "create_post" &&
+      (proposal.changes?.prediction?.status !== "ready" || !proposal.changes.prediction.label ||
+        !(Date.parse(proposal.changes.prediction.scheduled_at) > Date.now()))) {
+      content = "Minta AI Studio menghitung ulang prediksi sebelum usulan Post ini bisa disimpan.";
     } else if (approved) {
       await db.query("savepoint post_change");
       try {
@@ -102,16 +106,16 @@ export function createAgentRepository(userId, conversationId, messageId, databas
       [userId, conversationId, proposalId]);
     return { content, posts_changed: Boolean(postId) };
   }
-  async function finish(db, lease, content, proposal, predictions, changed) {
+  async function finish(db, lease, content, proposal, predictions, changed, commentary = []) {
     const updated = await db.query(
       `update public.ai_messages set content = $5, post_proposal = $6, response_state = $7::jsonb || jsonb_build_object('completed_at',clock_timestamp())
        where user_id = $1 and conversation_id = $2 and request_key = $3 and response_state->>'lease' = $4
          and (response_state->>'expires_at')::timestamptz > clock_timestamp()
        returning id`,
-      [...ids, lease, content, proposal, { status: "done", predictions, posts_changed: changed }],
+      [...ids, lease, content, proposal, { status: "done", predictions, posts_changed: changed, commentary }],
     );
     if (!updated.rowCount) throw new ApiError(409, "AI_RUN_CHANGED", "Giliran AI telah berubah. Muat ulang chat.");
-    return { content, posts_changed: changed };
+    return { content, posts_changed: changed, commentary };
   }
   return {
     claim(lease) {
@@ -124,7 +128,7 @@ export function createAgentRepository(userId, conversationId, messageId, databas
           "select content,response_state from public.ai_messages where user_id=$1 and conversation_id=$2 and request_key=$3", ids,
         )).rows[0];
         if (existing?.response_state?.status === "done")
-          return { replay: { content: existing.content, posts_changed: existing.response_state.posts_changed } };
+          return { replay: { content: existing.content, posts_changed: existing.response_state.posts_changed, commentary: existing.response_state.commentary ?? [] } };
         const running = await db.query(
           `select 1 from public.ai_messages where user_id=$1 and conversation_id=$2 and response_state->>'status'='running'
            and (response_state->>'expires_at')::timestamptz > now() limit 1`, ids.slice(0, 2),
@@ -152,6 +156,52 @@ export function createAgentRepository(userId, conversationId, messageId, databas
         return { message: message.content, history, proposal: proposalWasShown ? lastResponse?.post_proposal : null, proposalId: lastResponse?.id };
       });
     },
+    checkpoint(lease, content) {
+      return transaction(async db => {
+        const result = await db.query(
+          `update public.ai_messages set response_state = response_state || jsonb_build_object('partial_content', $5::text)
+           where user_id=$1 and conversation_id=$2 and request_key=$3 and response_state->>'lease'=$4
+             and response_state->>'status'='running' and (response_state->>'expires_at')::timestamptz > clock_timestamp()
+           returning id`, [...ids, lease, content.slice(0, 10000)],
+        );
+        return Boolean(result.rowCount);
+      });
+    },
+    stop(lease) {
+      return transaction(async db => {
+        const result = await db.query(
+          `update public.ai_messages
+           set content=coalesce(nullif(response_state->>'partial_content',''),content),
+               response_state=jsonb_build_object('status','stopped','stopped_attempt',$4::text)
+           where user_id=$1 and conversation_id=$2 and request_key=$3 and response_state->>'lease'=$4
+             and response_state->>'status' in ('running','failed')
+           returning content`, [...ids, lease],
+        );
+        if (result.rowCount) return { status: "stopped", content: result.rows[0].content };
+        const row = (await db.query(
+          "select content,response_state from public.ai_messages where user_id=$1 and conversation_id=$2 and request_key=$3",
+          ids,
+        )).rows[0];
+        if (row?.response_state?.status === "done")
+          return { status: "done", content: row.content, posts_changed: row.response_state.posts_changed };
+        if (row?.response_state?.stopped_attempt === lease) return { status: "stopped", content: row.content };
+        return { status: row?.response_state?.status === "running" ? "different_attempt" : "not_running" };
+      });
+    },
+    messagePresentation(messageIds) {
+      return transaction(async db => {
+        const result = await db.query(
+          `select id,request_key,response_state->>'status' as status,response_state->'commentary' as commentary
+           from public.ai_messages where user_id=$1 and conversation_id=$2
+           and id=any($3::uuid[]) and role='assistant' and request_key is not null`,
+          [userId, conversationId, messageIds],
+        );
+        return Object.fromEntries(result.rows.map(row => [row.id, {
+          ...(Array.isArray(row.commentary) && row.commentary.length ? { commentary: row.commentary } : {}),
+          ...(["stopped", "failed", "running"].includes(row.status) ? { stopped: true, reply_to: row.request_key } : {}),
+        }]));
+      });
+    },
     renew(lease) {
       return transaction(async db => {
         const updated = await db.query(
@@ -163,13 +213,13 @@ export function createAgentRepository(userId, conversationId, messageId, databas
         return Boolean(updated.rowCount);
       });
     },
-    complete(lease, content, proposal, predictions, previousProposalId) {
+    complete(lease, content, proposal, predictions, previousProposalId, commentary) {
       return transaction(async db => {
         if (previousProposalId) await db.query(
           "update public.ai_messages set post_proposal=null where user_id=$1 and conversation_id=$2 and id=$3",
           [userId, conversationId, previousProposalId],
         );
-        return finish(db, lease, content, proposal, predictions, false);
+        return finish(db, lease, content, proposal, predictions, false, commentary);
       });
     },
     activeProposal(visibleMessageId) {
@@ -221,8 +271,12 @@ export function createAgentRepository(userId, conversationId, messageId, databas
     },
     fail(lease) {
       return transaction(db => db.query(
-        "update public.ai_messages set response_state=$5 where user_id=$1 and conversation_id=$2 and request_key=$3 and response_state->>'lease'=$4",
-        [...ids, lease, { status: "failed" }],
+        `update public.ai_messages
+         set content=coalesce(nullif(response_state->>'partial_content',''),content),
+             response_state=response_state || jsonb_build_object('status','failed')
+         where user_id=$1 and conversation_id=$2 and request_key=$3 and response_state->>'lease'=$4
+           and response_state->>'status'='running'`,
+        [...ids, lease],
       ));
     },
   };

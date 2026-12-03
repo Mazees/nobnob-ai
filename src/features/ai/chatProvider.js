@@ -66,8 +66,9 @@ async function readChoice(response, onDelta, onToolCalls, onProgress) {
     if (frame.error) throw new Error("Provider AI tidak tersedia.");
     const choice = frame.choices?.find(item => item.index === 0) ?? frame.choices?.[0];
     if (!choice) continue;
-    if (Object.keys(choice.delta ?? {}).length || choice.finish_reason) onProgress();
     const delta = choice.delta ?? {};
+    if ((typeof delta.content === "string" && delta.content.trim()) || delta.tool_calls?.length || choice.finish_reason)
+      onProgress();
     if (delta.tool_calls?.length && calls.size === 0) onToolCalls();
     for (const part of delta.tool_calls ?? []) {
       if (!Number.isInteger(part.index) || part.index < 0 || part.index >= MAX_TOOL_CALLS)

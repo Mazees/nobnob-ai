@@ -23,7 +23,15 @@ export async function GET(request, { params }) {
         // Saved messages remain readable during a backend outage.
       }
     }
-    return success(result.data, { ...result.meta, activeProposal });
+    let presentation = {};
+    const assistantIds = result.data.messages.filter(message => message.role === "assistant").map(message => message.id);
+    if (assistantIds.length && process.env.AI_DATABASE_URL) {
+      try {
+        presentation = await createAgentRepository(user.id, id).messagePresentation(assistantIds);
+      } catch { /* The normal message list remains available. */ }
+    }
+    const messages = result.data.messages.map(message => ({ ...message, ...presentation[message.id] }));
+    return success({ ...result.data, messages }, { ...result.meta, activeProposal });
   } catch (error) {
     return failure(error);
   }

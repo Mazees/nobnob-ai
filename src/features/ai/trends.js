@@ -23,6 +23,17 @@ export function parseTrendFeed(xml) {
   });
 }
 
+export async function searchTrends(query, signal) {
+  const terms = query.trim().toLocaleLowerCase("id-ID").split(/\s+/u).filter(Boolean);
+  const result = await getTrendingTopics(signal);
+  if (result.error) return result;
+  return {
+    ...result,
+    topics: terms.length ? result.topics.filter(({ title }) =>
+      terms.every(term => title.toLocaleLowerCase("id-ID").includes(term))).slice(0, 5) : [],
+  };
+}
+
 export async function getTrendingTopics(signal) {
   signal?.throwIfAborted();
   if (cached && Date.now() < cached.expires) return cached.value;

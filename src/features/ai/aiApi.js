@@ -33,11 +33,11 @@ export async function aiRequest(
   return result;
 }
 
-export async function runAiMessage(conversationId, messageId, { onStatus, onDelta, onReset }) {
+export async function runAiMessage(conversationId, messageId, { onStatus, onDelta, onReset, onCommentary, attemptId, signal }) {
   const response = await fetch(`/api/ai/conversations/${conversationId}/run`, {
-    method: "POST", cache: "no-store",
+    method: "POST", cache: "no-store", signal,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message_id: messageId }),
+    body: JSON.stringify({ message_id: messageId, attempt_id: attemptId }),
   });
   if (!response.ok || !response.body) {
     const result = await response.json().catch(() => null);
@@ -48,6 +48,7 @@ export async function runAiMessage(conversationId, messageId, { onStatus, onDelt
     if (event === "status") onStatus?.(payload.tool);
     if (event === "delta" && typeof payload.text === "string") onDelta?.(payload.text);
     if (event === "reset") onReset?.();
+    if (event === "commentary" && typeof payload.text === "string") onCommentary?.(payload.text);
     if (event === "done") return payload;
     if (event === "error") throw new Error(payload.message);
   }

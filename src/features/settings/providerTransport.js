@@ -44,8 +44,16 @@ function abortableLookup(hostname, resolve, signal) {
   });
 }
 
-export async function providerRequest(value, { signal, headers, body }, { resolve = lookup, connect = request } = {}) {
-  const url = new URL(normalizeProviderEndpoint(value));
+export function providerRequest(value, options, dependencies) {
+  return publicHttpsRequest(normalizeProviderEndpoint(value), { ...options, method: "POST", rejectRedirect: true }, dependencies);
+}
+
+export async function publicHttpsRequest(value, {
+  signal, headers, body, method = "GET", rejectRedirect = false, maxBytes = 2 * 1024 * 1024,
+} = {}, { resolve = lookup, connect = request } = {}) {
+  const url = new URL(value);
+  if (url.protocol !== "https:" || url.username || url.password || (method === "GET" && url.port))
+    throw new ApiError(422, "AI_ENDPOINT_NOT_PUBLIC", "Gunakan alamat HTTPS publik.");
   const host = url.hostname.replace(/^\[|\]$/g, "");
   let addresses;
   try {
@@ -62,7 +70,7 @@ export async function providerRequest(value, { signal, headers, body }, { resolv
   const selected = addresses.find(({ family }) => family === 4) ?? addresses[0];
   return new Promise((resolveResponse, reject) => {
     const outgoing = connect(url, {
-      method: "POST", headers, signal, agent: false, autoSelectFamily: false,
+      method, headers, signal, agent: false, autoSelectFamily: false,
       family: selected.family, rejectUnauthorized: true,
       lookup: (_hostname, options, callback) => {
         if (options.all) callback(null, [selected]);
@@ -70,7 +78,7 @@ export async function providerRequest(value, { signal, headers, body }, { resolv
       },
     }, incoming => {
       const status = incoming.statusCode;
-      if (status >= 300 && status < 400) {
+      if (rejectRedirect && status >= 300 && status < 400) {
         incoming.destroy();
         reject(new ApiError(422, "AI_ENDPOINT_REDIRECT", "Endpoint AI mengalihkan permintaan. Gunakan URL tujuan langsung."));
         return;
@@ -82,14 +90,15 @@ export async function providerRequest(value, { signal, headers, body }, { resolv
       }
       if (!((status >= 200 && status < 300) && ![204, 205].includes(status))) {
         incoming.destroy();
-        resolveResponse(new Response(null, { status }));
+        const location = incoming.headers.location;
+        resolveResponse(new Response(null, { status, headers: location ? { Location: location } : undefined }));
         return;
       }
       let size = 0;
       const limited = new Transform({
         transform(chunk, _encoding, callback) {
           size += chunk.length;
-          if (size > 2 * 1024 * 1024) {
+          if (size > maxBytes) {
             incoming.destroy();
             callback(new ApiError(503, "AI_RESPONSE_TOO_LARGE", "Respons penyedia AI terlalu besar."));
           } else callback(null, chunk);

@@ -1,4 +1,12 @@
-import { fromWibInput } from "../posts/postSchema.js";
+import { fromWibInput, predictionHashtagCount } from "../posts/postSchema.js";
+
+export function predictionMatchesPost(prediction, post) {
+  return Boolean(prediction?.label) &&
+    post.duration_seconds === prediction.duration_seconds &&
+    (!post.scheduled_at || Date.parse(post.scheduled_at) === Date.parse(prediction.scheduled_at)) &&
+    predictionHashtagCount(post.hashtags, post.caption) === prediction.hashtag_count &&
+    post.caption === prediction.caption;
+}
 
 export async function predict(input, getHistory, signal, baseUrl = process.env.AI_PREDICTION_BASE_URL) {
   if (!baseUrl) return { status: 503, error: "Model prediksi belum tersedia." };

@@ -31,6 +31,11 @@ function Icon({ children, className = "size-5" }) {
   );
 }
 const toolStatus = {
+  waiting_model: "Menunggu jawaban AI…",
+  search_trends: "Mencari topik yang relevan…",
+  search_information: "Mencari artikel…",
+  read_web_page: "Membaca sumber…",
+  get_performance_summary: "Merangkum performa konten…",
   get_trending_topics: "Mencari topik yang sedang tren…",
   predict_content_performance: "Menghitung potensi tayangan…",
   search_posts: "Mencari postingan yang cocok…",
@@ -100,6 +105,9 @@ export default function AiStudio() {
   const [sendError, setSendError] = useState("");
   const [runStatus, setRunStatus] = useState(null);
   const [runRetry, setRunRetry] = useState(null);
+  const [stopping, setStopping] = useState(false);
+  const [stoppedRun, setStoppedRun] = useState(null);
+  const activeRun = useRef(null);
   const [proposalError, setProposalError] = useState(null);
   const [savingState, setSavingState] = useState(false);
   const composer = useRef(null);
@@ -170,10 +178,14 @@ export default function AiStudio() {
       ).map((item) => [item.id, item]),
     ).values(),
   ];
-  const lastId = messages.at(-1)?.id;
+  const latestMessage = messages.at(-1);
+  const lastId = latestMessage?.stopped ? latestMessage.reply_to : latestMessage?.id;
+  const stoppedLocally = stoppedRun?.id === activeId && stoppedRun.messageId === lastId;
+  const retryStopped = latestMessage?.stopped || stoppedLocally;
   const showRunBubble = runStatus !== null &&
     runStatus.conversationId === activeId && runStatus.messageId === lastId;
   const streamedText = showRunBubble ? runStatus.text : "";
+  const streamedCommentary = showRunBubble ? runStatus.commentary : null;
   useLayoutEffect(() => {
     const element = scroll.current;
     if (!element || !history.data) return;
@@ -189,8 +201,8 @@ export default function AiStudio() {
   }, [activeId, lastId, history.data, showRunBubble]);
   useLayoutEffect(() => {
     const element = scroll.current;
-    if (streamedText && element && followReply.current) element.scrollTop = element.scrollHeight;
-  }, [streamedText]);
+    if ((streamedText || streamedCommentary?.length) && element && followReply.current) element.scrollTop = element.scrollHeight;
+  }, [streamedText, streamedCommentary]);
   function setDraft(value) {
     setDrafts((current) => ({ ...current, [key]: value }));
     setSendError("");
@@ -211,23 +223,36 @@ export default function AiStudio() {
   async function respond(request) {
     followReply.current = true;
     function showStatus(label) {
-      setRunStatus({ conversationId: request.id, messageId: request.messageId, label, text: "" });
+      setRunStatus({ conversationId: request.id, messageId: request.messageId, label, text: "", commentary: [] });
     }
+    const execution = { ...request, attemptId: crypto.randomUUID(), controller: new AbortController() };
+    activeRun.current = execution;
+    setStoppedRun(null);
     showStatus(readingMessage);
     try {
       const result = await runAiMessage(request.id, request.messageId, {
+        attemptId: execution.attemptId,
+        signal: execution.controller.signal,
         onStatus: tool => {
-          if (tool) showStatus(Object.hasOwn(toolStatus, tool) ? toolStatus[tool] : "Memproses permintaan…");
+          if (!tool) return;
+          setRunStatus(current => {
+            if (!current || (tool === "waiting_model" && current.tool && current.tool !== "waiting_model"))
+              return current;
+            const label = Object.hasOwn(toolStatus, tool) ? toolStatus[tool] : "Memproses permintaan…";
+            return { ...current, tool, label };
+          });
         },
         onDelta: text => setRunStatus(current => current && { ...current, text: (current.text + text).slice(0, 10000) }),
         onReset: () => setRunStatus(current => current && { ...current, text: "" }),
+        onCommentary: text => setRunStatus(current => current && { ...current, text: "", commentary: [...current.commentary, text] }),
       });
       if (typeof result.content === "string") {
-        setRunStatus(current => current && { ...current, text: result.content });
+        setRunStatus(current => current && { ...current, text: result.content, commentary: result.commentary ?? current.commentary });
       }
       setRunRetry(null);
       if (result.posts_changed) await invalidatePosts(client, user.id);
     } catch (error) {
+      if (execution.controller.signal.aborted) return;
       setRunStatus(null);
       setRunRetry(request);
       setSendError(error.message);
@@ -237,8 +262,33 @@ export default function AiStudio() {
       try {
         await client.invalidateQueries({ queryKey: queryKeys.ai });
       } finally {
-        setRunStatus(null);
+        if (activeRun.current === execution) {
+          activeRun.current = null;
+          setRunStatus(null);
+        }
       }
+    }
+  }
+
+  async function stopResponse() {
+    const execution = activeRun.current;
+    if (!execution || stopping) return;
+    setStopping(true);
+    setSendError("");
+    try {
+      const { data } = await aiRequest(`/${execution.id}/run/stop`, {
+        method: "POST",
+        body: { message_id: execution.messageId, attempt_id: execution.attemptId },
+      });
+      execution.controller.abort();
+      if (data.status === "stopped" || data.status === "not_running")
+        setStoppedRun({ id: execution.id, messageId: execution.messageId });
+      if (data.posts_changed) await invalidatePosts(client, user.id);
+      await client.invalidateQueries({ queryKey: queryKeys.ai });
+    } catch (error) {
+      setSendError(error.message);
+    } finally {
+      setStopping(false);
     }
   }
   async function retryResponse(request) {
@@ -630,9 +680,16 @@ export default function AiStudio() {
                 <div
                   key={message.id}
                   data-message-id={message.id}
-                  className={`${message.role === "user" ? "ml-auto rounded-br-sm bg-sidebar" : "mr-auto rounded-bl-sm bg-surface"} max-w-[90%] whitespace-pre-wrap wrap-anywhere rounded-2xl px-5 py-3 text-sm leading-7`}
+                  className={`${message.role === "user" ? "ml-auto rounded-2xl rounded-br-sm bg-sidebar px-4 py-2 whitespace-pre-wrap" : "mr-auto w-full"} max-w-[90%] wrap-anywhere text-sm leading-6`}
                 >
-                  <ChatMarkdown content={message.content} />
+                  {message.role === "user" ? message.content :
+                    <div className={message.id === activeProposal?.messageId ? "rounded-2xl border border-border bg-surface p-4" : undefined}>
+                      {message.stopped && <p className="mb-1 text-xs font-medium text-muted">Dihentikan</p>}
+                      {message.commentary?.map(text => (
+                        <div key={text} className="mb-2 text-muted"><ChatMarkdown content={text} /></div>
+                      ))}
+                      <ChatMarkdown content={message.content} />
+                    </div>}
                   {message.id === activeProposal?.messageId &&
                     Object.hasOwn(approveProposalLabel, activeProposal.kind) && (
                       <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
@@ -659,23 +716,24 @@ export default function AiStudio() {
 
                 </div>
               ))}
-              {showRunBubble && (streamedText ? (
-                <div aria-hidden="true" className="mr-auto max-w-[90%] rounded-2xl rounded-bl-sm bg-surface px-5 py-3 text-sm leading-7">
-                  <ChatMarkdown content={streamedText} />
+              {showRunBubble && (
+                <div className="mr-auto w-full max-w-[90%] space-y-2 text-sm leading-6">
+                  {streamedCommentary?.map(text => (
+                    <div key={text} className="text-muted"><ChatMarkdown content={text} /></div>
+                  ))}
+                  {streamedText && <div aria-hidden="true"><ChatMarkdown content={streamedText} /></div>}
+                  {!streamedText && (
+                    <div role="status" className="flex items-center gap-2 text-xs leading-5 text-muted">
+                      <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5 text-primary">
+                        <span className="size-1.5 rounded-full bg-current motion-safe:animate-bounce" />
+                        <span className="size-1.5 rounded-full bg-current motion-safe:animate-bounce [animation-delay:120ms]" />
+                        <span className="size-1.5 rounded-full bg-current motion-safe:animate-bounce [animation-delay:240ms]" />
+                      </span>
+                      <span>{runStatus.label}</span>
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div
-                  role="status"
-                  className="mr-auto flex max-w-[90%] items-center gap-3 rounded-2xl rounded-bl-sm border border-border bg-surface px-5 py-3 text-sm leading-7 text-muted"
-                >
-                  <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5 text-primary">
-                    <span className="size-1.5 rounded-full bg-current motion-safe:animate-bounce" />
-                    <span className="size-1.5 rounded-full bg-current motion-safe:animate-bounce [animation-delay:120ms]" />
-                    <span className="size-1.5 rounded-full bg-current motion-safe:animate-bounce [animation-delay:240ms]" />
-                  </span>
-                  <span className="rounded-full bg-sidebar px-2.5 py-0.5 text-xs font-medium text-primary">{runStatus.label}</span>
-                </div>
-              ))}
+              )}
             </div>
           ) : (
             <div className="mx-auto flex min-h-full max-w-[820px] flex-col justify-center pb-6">
@@ -731,10 +789,10 @@ export default function AiStudio() {
           {proposalError?.conversationId === activeId && (
             <p role="alert" className="mx-auto mb-3 max-w-[820px] text-xs text-danger">{proposalError.message}</p>
           )}
-          {!busy && !sendError && messages.at(-1)?.role === "user" && (
+          {!busy && !sendError && (latestMessage?.role === "user" || retryStopped) && (
             <button type="button" className="mx-auto mb-3 block text-xs text-primary underline"
-              onClick={() => retryResponse({ id: activeId, messageId: messages.at(-1).id })}>
-              Lanjutkan jawaban
+              onClick={() => retryResponse({ id: activeId, messageId: lastId })}>
+              {retryStopped ? "Coba lagi" : "Lanjutkan jawaban"}
             </button>
           )}
           {sendError && (
@@ -745,8 +803,8 @@ export default function AiStudio() {
               <p className="flex-1">{sendError}</p>
               <button
                 type="button"
-                disabled={busy}
-                onClick={runRetry?.id === activeId ? () => retryResponse(runRetry) : send}
+                disabled={(busy && !runStatus) || stopping}
+                onClick={runStatus ? stopResponse : runRetry?.id === activeId ? () => retryResponse(runRetry) : send}
                 className="cursor-pointer underline"
               >
                 Coba lagi
@@ -770,21 +828,24 @@ export default function AiStudio() {
               }}
               maxLength={10000}
               onChange={(event) => setDraft(event.target.value)}
-              rows={2}
-              className="max-h-40 min-h-14 w-full resize-none bg-transparent px-1 py-1 text-sm leading-6 outline-none disabled:opacity-50"
+              rows={1}
+              className="max-h-36 min-h-6 w-full resize-none [field-sizing:content] bg-transparent px-1 text-sm leading-6 outline-none disabled:opacity-50"
             />
             <div className="mt-2 flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 px-1 text-[11px] font-medium text-muted">
                 NobNob AI
               </span>
               <button
-                type="submit"
-                aria-label="Kirim pesan"
-                disabled={!draft.trim() || busy || unavailable}
+                key={runStatus ? "stop" : "send"}
+                type={runStatus ? "button" : "submit"}
+                aria-label={runStatus ? "Hentikan jawaban" : "Kirim pesan"}
+                onClick={runStatus ? stopResponse : undefined}
+                disabled={runStatus ? stopping : !draft.trim() || busy || unavailable}
                 className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover disabled:cursor-default disabled:opacity-35"
               >
                 <Icon className="size-[18px]">
-                  <path d="m5 12 7-7 7 7M12 5v14" />
+                  {runStatus ? <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /> :
+                    <path d="m5 12 7-7 7 7M12 5v14" />}
                 </Icon>
               </button>
             </div>
