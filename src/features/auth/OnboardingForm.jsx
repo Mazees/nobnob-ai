@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { onboardingSchema } from "@/lib/auth/authService";
+import { onboardingSchema } from "@/lib/auth/businessProfile";
 import { Button, TextInput } from "@/components/Controls";
 import LogoutButton from "@/components/LogoutButton";
 
@@ -15,7 +15,7 @@ export default function OnboardingForm({ email }) {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(onboardingSchema),
-    defaultValues: { name: "", description: "" },
+    defaultValues: { name: "", description: "", preference: "" },
   });
   async function save(values) {
     setError("");
@@ -33,7 +33,7 @@ export default function OnboardingForm({ email }) {
       }
       if (!response.ok) {
         for (const [key, message] of Object.entries(result.error?.fields || {}))
-          if (["name", "description"].includes(key))
+          if (["name", "description", "preference"].includes(key))
             setFieldError(key, { message });
         throw new Error(
           result.error?.message || "Profil usaha belum dapat disimpan.",
@@ -109,6 +109,20 @@ export default function OnboardingForm({ email }) {
               {errors.description.message}
             </p>
           )}
+        </div>
+        <div>
+          <label htmlFor="business-preference" className="mb-2 block text-sm font-medium">
+            Preferensi konten <span className="font-normal text-muted">(opsional)</span>
+          </label>
+          <textarea
+            id="business-preference" rows={3} maxLength={5000} disabled={isSubmitting}
+            aria-invalid={!!errors.preference}
+            aria-describedby={errors.preference ? "preference-error" : undefined}
+            className="w-full rounded-control border border-border px-3 py-3 text-sm"
+            placeholder="Misalnya, gunakan bahasa santai dan sertakan ajakan datang ke kedai."
+            {...register("preference")}
+          />
+          {errors.preference && <p id="preference-error" role="alert" className="mt-2 text-sm text-danger">{errors.preference.message}</p>}
         </div>
         {error && (
           <p

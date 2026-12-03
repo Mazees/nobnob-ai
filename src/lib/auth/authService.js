@@ -1,21 +1,8 @@
 import { z } from "zod";
 import { ApiError } from "../api/errors.js";
 
-export const onboardingSchema = z
-  .object({
-    name: z
-      .string()
-      .trim()
-      .min(1, "Nama usaha wajib diisi.")
-      .max(160, "Nama usaha maksimal 160 karakter."),
-    description: z
-      .string()
-      .trim()
-      .max(5000, "Deskripsi maksimal 5000 karakter.")
-      .optional()
-      .default(""),
-  })
-  .strict();
+export { onboardingSchema } from "./businessProfile.js";
+import { onboardingSchema } from "./businessProfile.js";
 function databaseError(error) {
   if (error)
     throw new ApiError(

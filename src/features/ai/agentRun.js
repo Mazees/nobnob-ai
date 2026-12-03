@@ -3,31 +3,7 @@ import { ApiError } from "../../lib/api/errors.js";
 import { chatProvider } from "./chatProvider";
 import { buildAgentTools } from "./agentTools";
 
-function providerConfig() {
-  try {
-    const url = new URL(process.env.AI_LLM_BASE_URL);
-    const { AI_LLM_API_KEY: apiKey, AI_LLM_MODEL: model } = process.env;
-    if (
-      !apiKey ||
-      !model ||
-      !["http:", "https:"].includes(url.protocol) ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash ||
-      (url.protocol === "http:" &&
-        !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
-    )
-      throw new Error();
-    return { baseUrl: url.href.replace(/\/$/, ""), apiKey, model };
-  } catch {
-    throw new ApiError(
-      503,
-      "AI_PROVIDER_UNAVAILABLE",
-      "Penyedia AI Studio belum dikonfigurasi.",
-    );
-  }
-}
+import { createProviderSettings } from "../settings/providerSettings";
 
 const LABEL = {
   create_post: "Buat Post",
@@ -117,7 +93,7 @@ export async function runAgent({
       turn.proposalId,
     );
 
-  const config = providerConfig();
+  const config = await createProviderSettings(context.user.id).credentials();
   const { tools, predictions, getProposal, getTrendSource } = buildAgentTools(
     context,
     turn.history,

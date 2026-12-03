@@ -62,6 +62,7 @@ const sections = [
   },
   {
     label: "Settings",
+    href: "/dashboard/settings",
     icon: (
       <Icon>
         <path d="M10 3h4l.7 3 2 .9 2.8-.9 2 3.4-2.2 2v2.3l2.2 2-2 3.4-2.8-.9-2 .9-.7 3h-4l-.7-3-2-.9-2.8.9-2-3.4 2.2-2v-2.3l-2.2-2 2-3.4 2.8.9 2-.9L10 3zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />

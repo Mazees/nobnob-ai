@@ -230,7 +230,7 @@ Sumber: [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-le
 3. `POST /api/auth/login` memulai OAuth Supabase dengan origin/callback valid. `GET /auth/callback` menukar PKCE dan memverifikasi sesi Google.
 4. Callback memastikan baris users untuk UUID sesi tersedia melalui insert/upsert bersesi yang idempoten dan RLS sendiri. Email berasal dari identitas terverifikasi, bukan body. Pengguna Auth lama tanpa profil aplikasi juga melalui langkah ini.
 5. Config belum ada → `/onboarding`; config sudah ada → `/dashboard`. Kegagalan profil dapat dicoba lagi, bukan menghapus akun Auth sebagai fallback.
-6. Onboarding meminta nama wajib setelah trim (maksimal 160 karakter) dan deskripsi opsional (maksimal 5000 karakter). `POST /api/onboarding` membuat config satu kali. Request berulang/paralel tidak membuat usaha kedua atau menimpa config; kembalikan baris yang ada. Edit selanjutnya lewat Settings.
+6. Onboarding meminta nama wajib setelah trim (maksimal 160 karakter) serta deskripsi dan preferensi konten opsional (masing-masing maksimal 5000 karakter). `POST /api/onboarding` membuat config satu kali. Request berulang/paralel tidak membuat usaha kedua atau menimpa config; kembalikan baris yang ada. Edit selanjutnya lewat Settings.
 7. Logout mengakhiri sesi dan membersihkan cache UI pemilik.
 
 ```mermaid
@@ -263,7 +263,7 @@ Login Google menentukan pengguna NobNob. Accounts memulai OAuth TikTok terpisah.
 
 Berhasil: `{ data, meta }`. Gagal: `{ error: { code, message, fields? }, requestId }`. Daftar memakai pagination. Gunakan 401 tanpa sesi, 403 operasi dilarang, 404 objek tidak ada/bukan milik sendiri, 409 konflik/onboarding belum selesai, 422 validasi, serta 429/503 sesuai gangguan penyedia. ID dan integer besar yang berisiko kehilangan presisi JavaScript dikirim sebagai string. Respons data pengguna `private, no-store`; tidak memuat stack trace/token/secret mentah.
 
-`GET /api/me`: `{ data: { user: { id, email }, onboardingCompleted }, meta: {} }`. `POST /api/onboarding`: `{ name, description? }`. Server tidak menerima user_id untuk menentukan pemilik. Query key TanStack Query menyertakan user.id; cache dibersihkan saat logout/pergantian sesi dan tidak menginvalidasi data pengguna lain.
+`GET /api/me`: `{ data: { user: { id, email }, onboardingCompleted }, meta: {} }`. `POST /api/onboarding`: `{ name, description?, preference? }`. Server tidak menerima user_id untuk menentukan pemilik. Query key TanStack Query menyertakan user.id; cache dibersihkan saat logout/pergantian sesi dan tidak menginvalidasi data pengguna lain.
 
 ### 5.2 Endpoint utama target
 
@@ -355,7 +355,7 @@ AI Studio tanpa parameter membuka Chat Baru. Pemilihan sesi memakai `?conversati
 
 UI menampilkan status AI belum terhubung, tanpa jawaban assistant buatan atau indikator AI sedang berpikir. Penghapusan sesi, edit/hapus pesan, LLM, prediksi, dan simpan ide ke Post tetap di luar tahap ini. Settings dan provider AI tidak dibutuhkan untuk penyimpanan. Privacy/Terms Indonesia dan Inggris diselaraskan dengan riwayat yang tersimpan. Uji lokal memakai PGlite dan adapter Auth/PostgREST; variabel NOBNOB_TEST_BUILD_DIR memisahkan output Next pengujian dari server pengembangan, bukan bypass produksi. SQL belum diterapkan oleh Codex.
 
-AI Studio tetap chat biasa. Pengguna merevisi ide dan menyatakan setuju; tindakan simpan hanya setelah persetujuan lewat service Posts dengan hasil idempoten. Konteks berisi profil/preference usaha sendiri dan riwayat konten berkinerja tinggi dari koneksi sendiri bila tersedia. Prompt, tool, dan model tidak menerima data usaha pengguna lain.
+AI Studio tetap chat biasa. Onboarding wajib menyimpan nama usaha, dengan deskripsi dan satu kolom preferensi konten opsional. Settings mengedit profil yang sama. Penggunaan AI Studio memerlukan endpoint HTTPS publik, model, dan API key pemilik. Vault menerima ciphertext yang dienkripsi backend dan browser membaca has_api_key. Pengguna merevisi ide dan menyatakan setuju; tindakan simpan hanya setelah persetujuan lewat service Posts dengan hasil idempoten. Konteks berisi profil/preference usaha sendiri dan riwayat konten berkinerja tinggi dari koneksi sendiri bila tersedia. Prompt, tool, dan model tidak menerima data usaha pengguna lain.
 
 Endpoint/model/key OpenAI-compatible berasal dari Settings pemilik. Server memvalidasi tujuan agar tidak menjadi akses jaringan internal/metadata hosting, menjaga secret, dan membatasi request sesuai kuota. AI tidak boleh memilih atau mengganti identitas pemilik melalui argumen tool.
 
@@ -391,7 +391,7 @@ Tetap dua sprint. ID lama dipertahankan untuk penelusuran board; tugas whitelist
 | S1-02 | Token tema, shell/sidebar responsif dan kontrol bersama sesuai mockup | Mada; Cleo review | Komponen dipakai pada halaman nyata desktop/HP; tidak menambah halaman demo |
 | S1-03 | Supabase dan SQL skema publik kosong: enam tabel, indeks, grant, RLS | Mada; Novan/Cleo review | SQL baru dan catatan setup; uji dua pemilik; tanpa singleton global/seed admin; Auth lama tetap ada |
 | S1-04 | Login Google publik, callback idempoten, logout dan refresh sesi | Mada; Novan review | Pendaftar baru tanpa whitelist masuk; pengguna Auth lama mendapat profil; hook/RPC lama bukan syarat |
-| S1-05 | Onboarding nama/deskripsi, GET /api/me, POST /api/onboarding | Mada; Novan mendukung | Config satu kali, request ulang aman, pemilik dari sesi; Settings memakai config sama |
+| S1-05 | Onboarding nama/deskripsi/preference, GET /api/me, POST /api/onboarding | Mada; Novan mendukung | Config satu kali, request ulang aman, pemilik dari sesi; Settings memakai config sama |
 | S1-06 | Guard pemilik dan service/cache dasar | Mada | Guard halaman/API, query key per pengguna, ID pemilik palsu ditolak, logout membersihkan cache |
 | S1-07 | Uji isolasi API/database, menggantikan tugas admin/whitelist | Mada; Novan/Cleo review | Bukti A tidak membaca/mengubah/menghapus data B, termasuk manipulasi pemilik dan kolom rahasia |
 | S1-08 | Kontrak API/Zod, Post, WIB/durasi, percakapan dan prediksi | Mada bersama semua | Contoh request/response/error dan kebutuhan histori tim AI; status tersedia/belum final jelas |

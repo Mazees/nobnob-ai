@@ -5,7 +5,7 @@ const RUN_LEASE_SECONDS = 90;
 const MAX_TRANSACTION_ATTEMPTS = 3;
 
 let pool;
-function getPool() {
+export function getAiPool() {
   if (pool) return pool;
   try {
     const url = new URL(process.env.AI_DATABASE_URL);
@@ -50,7 +50,7 @@ async function applyPost(db, userId, proposal) {
   )).rows[0]?.id;
 }
 
-export function createAgentRepository(userId, conversationId, messageId, database = getPool()) {
+export function createAgentRepository(userId, conversationId, messageId, database = getAiPool()) {
   const ids = [userId, conversationId, messageId];
   async function transaction(callback) {
     for (let attempt = 1; attempt <= MAX_TRANSACTION_ATTEMPTS; attempt++) {

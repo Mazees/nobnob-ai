@@ -105,3 +105,7 @@ Petunjuk credential backend, parameter, contoh hasil, dan pemeriksaan staging: [
 ## Accounts TikTok dan enkripsi backend
 
 Jalankan [20261124000200_nobnob_tiktok_accounts.sql](20261124000200_nobnob_tiktok_accounts.sql) setelah S1-10. Migrasi menolak reference token legacy, menambah state OAuth privat dan lease refresh, serta mengganti akses plaintext dengan fungsi ciphertext. Jangan jalankan ulang S1-10 setelah migrasi ini. Tidak mengubah ACL internal Vault atau menyimpan data video/statistik. Panduan penerapan dan kontrak histori: [Accounts TikTok](../docs/features/accounts-tiktok-history.md).
+
+## Settings dan API key AI
+
+Setelah Vault dan role AI Studio tersedia, jalankan 20261203000100_nobnob_ai_settings.sql. Siapkan AI_DATABASE_URL untuk role nobnob_ai_backend dan AI_PROVIDER_KEY_ENCRYPTION_KEY tersendiri pada server aplikasi. Simpan kunci enkripsi di luar database. Jika kunci ini hilang, pengguna perlu memasukkan kembali API key. Pengguna menyimpan key sendiri melalui Settings → AI Studio. Browser membaca status has_api_key, sedangkan fungsi privat mengembalikan ciphertext hanya kepada backend.

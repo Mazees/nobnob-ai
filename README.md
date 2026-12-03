@@ -61,7 +61,7 @@ NobNob memakai satu akun Google untuk satu usaha. Website utama ada di /, login/
 
 Gunakan skema publik dari sql/20261120000100_nobnob_public_access_migration.sql; jangan menjalankan ulang SQL legacy atau posts_member_mutations setelahnya. Mada mengelola penerapan SQL dan konfigurasi Supabase. Pastikan provider Google aktif, pendaftaran diizinkan, Before User Created Hook whitelist dinonaktifkan, serta redirect callback Google/Supabase diizinkan untuk origin lokal atau deployment yang dipakai. Tidak menggunakan service_role.
 
-GET /api/me mengembalikan identitas sendiri dan onboardingCompleted. POST /api/onboarding menerima nama wajib (maksimal 160 karakter) dan deskripsi opsional (maksimal 5000 karakter). Pengulangan tidak membuat atau menimpa usaha. API fitur memerlukan onboarding; tanpa sesi 401 dan belum onboarding 409 ONBOARDING_REQUIRED.
+GET /api/me mengembalikan identitas sendiri dan onboardingCompleted. POST /api/onboarding menerima nama wajib (maksimal 160 karakter) serta deskripsi dan preferensi konten opsional (masing-masing maksimal 5000 karakter). Pengulangan tidak membuat atau menimpa usaha. API fitur memerlukan onboarding; tanpa sesi 401 dan belum onboarding 409 ONBOARDING_REQUIRED.
 
 ## CRUD Posts
 
@@ -92,4 +92,6 @@ Panduan setup sandbox, callback HTTPS, enkripsi token di backend dan kontrak his
 
 ## AI Studio
 
-Lihat [panduan aktivasi AI Studio](docs/features/ai-studio-agent.md) untuk konfigurasi model, role backend, persetujuan perubahan Post, dan Google Trends RSS.
+Pengguna mengisi endpoint, model, dan API key sendiri di **Settings → AI Studio**. Lengkapi migrasi dan kunci enkripsi server sesuai panduan sebelum mengaktifkan fitur ini. Posts dan jadwal dapat digunakan setelah profil usaha dibuat.
+
+Lihat [panduan aktivasi AI Studio](docs/features/ai-studio-agents.md) untuk konfigurasi model, role backend, persetujuan perubahan Post, dan Google Trends RSS.

@@ -12,7 +12,7 @@ function isRetryableStatus(status) {
   return status === 408 || status === 429 || status >= 500;
 }
 
-async function requestChoice({ url, apiKey, body, signal, onDelta, onToolCalls, onRetry }) {
+async function requestChoice({ url, apiKey, send, body, signal, onDelta, onToolCalls, onRetry }) {
   for (let attempt = 1; attempt <= MAX_PROVIDER_ATTEMPTS; attempt++) {
     signal?.throwIfAborted();
     const idle = new AbortController();
@@ -24,7 +24,7 @@ async function requestChoice({ url, apiKey, body, signal, onDelta, onToolCalls, 
     }
     try {
       resetIdleTimer();
-      const response = await fetch(url, {
+      const response = await send(url, {
         method: "POST", signal: attemptSignal, redirect: "error",
         headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
         body,
@@ -92,7 +92,7 @@ async function readChoice(response, onDelta, onToolCalls, onProgress) {
   return { finish_reason: finishReason, message: { content, tool_calls: toolCalls } };
 }
 
-export function chatProvider({ baseUrl, apiKey, model }, history, {
+export function chatProvider({ baseUrl, apiKey, model, send = fetch }, history, {
   onDelta = () => {}, onToolCalls = () => {}, onRetry = () => {},
 } = {}) {
   let callCount = 0;
@@ -105,7 +105,7 @@ export function chatProvider({ baseUrl, apiKey, model }, history, {
       ) });
     }
     const choice = await requestChoice({
-      url: baseUrl + "/chat/completions", apiKey, signal, onDelta, onToolCalls, onRetry,
+      url: baseUrl + "/chat/completions", apiKey, send, signal, onDelta, onToolCalls, onRetry,
       body: JSON.stringify({ model, messages, stream: true, tools: tools.map(tool => ({
         type: "function", function: { name: tool.name, description: tool.description, parameters: tool.inputSchema },
       })) }),
