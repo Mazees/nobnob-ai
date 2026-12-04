@@ -33,6 +33,7 @@ Aplikasi web untuk membantu UMKM mengelola konten TikTok, mulai dari menyusun id
    NEXT_PUBLIC_SUPABASE_URL=
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
    AI_PREDICTION_BASE_URL=http://127.0.0.1:8000
+   AI_PREDICTION_API_KEY=<key-yang-sama-dengan-server-model>
    ```
 
    Simpan `.env.local` secara lokal. Gunakan `.env.example` untuk mencatat nama variabel yang dibutuhkan tim.
@@ -49,7 +50,7 @@ Aplikasi web untuk membantu UMKM mengelola konten TikTok, mulai dari menyusun id
 
 ## Layanan prediksi lokal
 
-Model FastAPI berada di repo terpisah `nobnob-prediction-api`. Jalankan layanan tersebut dari terminalnya sendiri sesuai README repo model. Saat berjalan di port 8000, gunakan `AI_PREDICTION_BASE_URL=http://127.0.0.1:8000` pada `.env.local` NobNob. Untuk deployment, isi variabel yang sama dengan URL layanan model yang dapat diakses server NobNob.
+Model FastAPI berada di repo terpisah `nobnob-prediction-api`. Jalankan layanan tersebut dari terminalnya sendiri sesuai README repo model. Saat berjalan di port 8000, gunakan `AI_PREDICTION_BASE_URL=http://127.0.0.1:8000` pada `.env.local` NobNob. Untuk deployment, isi `AI_PREDICTION_BASE_URL` dengan URL HTTPS layanan model dan `AI_PREDICTION_API_KEY` dengan key yang sama di kedua project Vercel. Isi key hanya di environment server.
 
 ## Branch tim
 

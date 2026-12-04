@@ -20,7 +20,6 @@ const FIELD = {
   scheduled_at: "Jadwal",
   status: "Status",
   video_url: "Tautan TikTok",
-  prediction: "Prediksi",
 };
 const STATUS = {
   draft: "Draft",
@@ -28,8 +27,8 @@ const STATUS = {
   uploaded: "Sudah Upload",
 };
 function describeProposal(proposal) {
-  const changes = Object.entries(proposal.display).map(([key, value]) => {
-    if (key === "prediction") return "Prediksi: " + (value.label ?? "perlu diperbarui");
+  const { prediction, ...fields } = proposal.display;
+  const changes = Object.entries(fields).map(([key, value]) => {
     const display =
       key === "status"
         ? STATUS[value]
@@ -38,9 +37,10 @@ function describeProposal(proposal) {
           : value;
     return FIELD[key] + ": " + (display ?? "dikosongkan");
   });
-  return [LABEL[proposal.tool] + ' "' + proposal.title + '"', ...changes].join(
-    "\n",
-  );
+  const summary = [LABEL[proposal.tool] + ' "' + proposal.title + '"', ...changes].join("\n");
+  return prediction
+    ? summary + "\n\n**Prediksi performa** · " + (prediction.label ?? "Perlu diperbarui")
+    : summary;
 }
 
 export async function runAgent({
