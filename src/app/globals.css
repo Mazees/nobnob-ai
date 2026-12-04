@@ -10,6 +10,13 @@
   --color-primary-hover: #771957;
   --color-primary-foreground: #ffffff;
   --color-sidebar: #f7e9f3;
+  --color-sidebar-foreground: #554b55;
+  --color-sidebar-active: #efd6e9;
+  --color-sidebar-active-foreground: #741953;
+  --color-sidebar-surface: #fff9fe;
+  --color-sidebar-border: #eadce7;
+  --color-sidebar-avatar-border: #e3c6d8;
+  --color-sidebar-avatar-foreground: #682350;
   --color-accent: #fdf0fa;
   --color-sky-soft: #e8f7fc;
   --color-coral-soft: #fceceb;
@@ -37,5 +44,119 @@
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 3px;
+  }
+}
+
+@layer components {
+  #landing-mobile-navigation {
+    --drawer-offset: -100%;
+  }
+
+  :is(#legal-mobile-navigation, #landing-mobile-navigation) {
+    transform: translateX(var(--drawer-offset, 100%));
+    transition:
+      transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      display 240ms allow-discrete,
+      overlay 240ms allow-discrete;
+  }
+
+  :is(#legal-mobile-navigation, #landing-mobile-navigation)[open] {
+    transform: translateX(0);
+  }
+
+  @starting-style {
+    :is(#legal-mobile-navigation, #landing-mobile-navigation)[open] {
+      transform: translateX(var(--drawer-offset, 100%));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(#legal-mobile-navigation, #landing-mobile-navigation) {
+      transition: none;
+    }
+  }
+}
+
+@layer components {
+  .prediction-scan-beam {
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--color-primary),
+      transparent
+    );
+    box-shadow: 0 0 14px 3px
+      color-mix(in srgb, var(--color-primary) 20%, transparent);
+    animation: prediction-scan 1.1s ease-in-out infinite;
+  }
+  .prediction-sheet.is-scanning {
+    animation: prediction-tilt 1.1s ease-in-out infinite;
+  }
+  .prediction-signal {
+    animation: prediction-signal 550ms ease-in-out infinite;
+  }
+  .prediction-result {
+    animation: prediction-reveal 350ms ease-out both;
+  }
+  .prediction-result-bar {
+    animation: prediction-grow 400ms ease-out both;
+  }
+  @keyframes prediction-scan {
+    0% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+    15%,
+    85% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(136px);
+      opacity: 0;
+    }
+  }
+  @keyframes prediction-tilt {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    50% {
+      transform: translateY(-3px) rotate(2deg);
+    }
+  }
+  @keyframes prediction-signal {
+    50% {
+      opacity: 0.5;
+    }
+  }
+  @keyframes prediction-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes prediction-grow {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .prediction-scan-beam,
+    .prediction-sheet.is-scanning,
+    .prediction-signal,
+    .prediction-result,
+    .prediction-result-bar {
+      animation: none;
+    }
+    .prediction-scan-beam {
+      display: none;
+    }
   }
 }

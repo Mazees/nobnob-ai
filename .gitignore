@@ -43,3 +43,14 @@ next-env.d.ts
 
 # Graphify output
 /graphify-out/
+
+# Playwright results
+/test-results/
+/playwright-report/
+
+/tests
+# Manual book lokal
+/manual-book/
+prod-ca-2021.crt
+
+/.ua/
