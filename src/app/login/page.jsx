@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { optionalUser } from "@/lib/auth/requireUser";
+import NobNobBrand from "@/components/NobNobBrand";
 
 // Auth-dependent redirects do not promise instant navigation.
 export const instant = false;
@@ -24,9 +25,7 @@ function LoginContent({ message }) {
         aria-labelledby="login-title"
       >
         <div className="relative flex flex-col overflow-hidden bg-[#542044] p-[clamp(32px,5vw,58px)] text-[#fff9f2] after:absolute after:right-[-180px] after:bottom-[-230px] after:h-[420px] after:w-[500px] after:rotate-[-25deg] after:rounded-[50%] after:bg-[#ef9fbd] after:content-[' '] [@media(max-width:700px)]:px-[28px] [@media(max-width:700px)]:py-[26px] [@media(max-width:700px)]:after:right-[-100px] [@media(max-width:700px)]:after:bottom-[-145px] [@media(max-width:700px)]:after:h-[220px] [@media(max-width:700px)]:after:w-[220px]">
-          <p className="relative z-[1] font-[family-name:var(--font-museo),sans-serif] text-[25px] font-bold tracking-[-0.05em] [&_span]:text-[#f4afc8]">
-            Nob<span>Nob</span>
-          </p>
+          <NobNobBrand onDark className="relative z-[1] text-[25px]" />
           <p className="relative z-[1] mt-[62px] max-w-[380px] font-[family-name:var(--font-museo),sans-serif] text-[clamp(34px,4vw,49px)] leading-[1.13] font-bold tracking-[-0.045em] [&_span]:text-[#f4afc8] [@media(max-width:700px)]:mt-[24px] [@media(max-width:700px)]:max-w-[300px] [@media(max-width:700px)]:text-[28px]">
             Atur konten TikTok usahamu<span>.</span>
           </p>

@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useWorkspace } from "@/components/WorkspaceQueryProvider";
+import NobNobBrand, { NobNobMark } from "@/components/NobNobBrand";
 import { invalidatePosts } from "../posts/queryKeys";
 import { aiRequest, runAiMessage } from "./aiApi";
 import { uuidSchema, sendMessageSchema } from "./aiSchema";
@@ -737,17 +738,7 @@ export default function AiStudio() {
             </div>
           ) : (
             <div className="mx-auto flex min-h-full max-w-[820px] flex-col justify-center pb-6">
-              <div className="mb-7 flex items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="grid size-11 place-items-center rounded-xl bg-sidebar font-primary text-2xl font-bold text-primary"
-                >
-                  N
-                </span>
-                <span className="font-primary text-2xl font-bold tracking-tight">
-                  Nob<span className="text-primary">Nob</span>
-                </span>
-              </div>
+              <NobNobBrand className="mb-7 text-2xl" />
               <h1 className="font-primary text-[clamp(24px,3vw,36px)] leading-snug font-semibold tracking-tight">
                 Ada ide apa hari ini?
               </h1>
@@ -833,6 +824,7 @@ export default function AiStudio() {
             />
             <div className="mt-2 flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 px-1 text-[11px] font-medium text-muted">
+                <NobNobMark className="size-4" />
                 NobNob AI
               </span>
               <button

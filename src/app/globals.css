@@ -48,26 +48,30 @@
 }
 
 @layer components {
-  #legal-mobile-navigation {
-    transform: translateX(100%);
+  #landing-mobile-navigation {
+    --drawer-offset: -100%;
+  }
+
+  :is(#legal-mobile-navigation, #landing-mobile-navigation) {
+    transform: translateX(var(--drawer-offset, 100%));
     transition:
       transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
       display 240ms allow-discrete,
       overlay 240ms allow-discrete;
   }
 
-  #legal-mobile-navigation[open] {
+  :is(#legal-mobile-navigation, #landing-mobile-navigation)[open] {
     transform: translateX(0);
   }
 
   @starting-style {
-    #legal-mobile-navigation[open] {
-      transform: translateX(100%);
+    :is(#legal-mobile-navigation, #landing-mobile-navigation)[open] {
+      transform: translateX(var(--drawer-offset, 100%));
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    #legal-mobile-navigation {
+    :is(#legal-mobile-navigation, #landing-mobile-navigation) {
       transition: none;
     }
   }

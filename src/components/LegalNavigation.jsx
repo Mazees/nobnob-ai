@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import NobNobBrand from "./NobNobBrand";
 import { useEffect, useRef, useState } from "react";
 
 const categories = {
@@ -118,9 +119,9 @@ export default function LegalNavigation({
           <Link
             href="/"
             aria-label={en ? "NobNob — home" : "NobNob — halaman utama"}
-            className="py-4 font-primary text-xl font-bold tracking-tight"
+            className="flex py-4"
           >
-            Nob<span className="text-primary">Nob</span>
+            <NobNobBrand className="text-xl" />
           </Link>
           <nav
             aria-label={en ? "Document topics" : "Rubrik dokumen"}
