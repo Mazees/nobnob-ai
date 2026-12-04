@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import LogoutButton from "./LogoutButton";
+import NobNobBrand, { NobNobMark } from "./NobNobBrand";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -99,17 +100,10 @@ function Sidebar({ active, close, user, business, collapsed = false }) {
         <Link
           href="/dashboard"
           onClick={close}
-          className="flex items-center gap-[11px] font-primary text-[26px] font-bold tracking-tight"
+          aria-label="NobNob — Dashboard"
+          className="flex min-h-11 items-center"
         >
-          <span aria-label="NobNob">
-            {collapsed ? (
-              <span className="text-primary">N</span>
-            ) : (
-              <>
-                Nob<span className="text-primary">Nob</span>
-              </>
-            )}
-          </span>
+          {collapsed ? <NobNobMark /> : <NobNobBrand className="text-[26px]" />}
         </Link>
         {close && (
           <button
@@ -292,6 +286,7 @@ export function WorkspaceShell({ children, user, business }) {
             <Icon className="hidden size-4 text-muted min-[761px]:block">
               <path d="M9 6l6 6-6 6" />
             </Icon>
+            <NobNobMark className="size-6 min-[761px]:hidden" />
             <strong>{current?.label ?? "NobNob"}</strong>
           </div>
           <Avatar header />

@@ -1,98 +1,116 @@
 # NobNob
 
-Aplikasi web untuk membantu UMKM mengelola konten TikTok, mulai dari menyusun ide sampai menjadwalkan dan memantau performa konten.
+NobNob membantu UMKM, kreator, dan pengelola media sosial merencanakan konten TikTok. Ide, naskah, caption, jadwal, dan hasil peninjauan performa bisa dikelola dalam satu ruang kerja. Sebelum memakai NobNob, proses ini dapat tersebar antara catatan, kalender, dan statistik di TikTok.
 
-## Prasyarat
+## Fitur
 
-- Git
-- Node.js `>=20.9.0` dan npm
-- `cloudflared` di PATH untuk Cloudflare Tunnel
-- Akses ke repo GitHub dan konfigurasi Supabase pengembangan dari Mada
+| Halaman | Yang bisa dilakukan |
+| --- | --- |
+| Beranda, Masuk, dan Onboarding | Masuk atau mendaftar dengan Google, lalu buat satu profil usaha. Nama usaha wajib. Deskripsi dan preferensi konten opsional. |
+| Dashboard | Lihat jumlah Post per status, agenda, jadwal terlewat, dan ringkasan performa video tertaut. |
+| Posts | Buat dan edit draf, atur jadwal WIB, lalu tandai konten Sudah Upload dengan memilih video dari akun TikTok terhubung. |
+| Calendar | Lihat jadwal dalam tampilan bulan atau agenda dan ubah jadwal Post. |
+| Accounts | Hubungkan akun TikTok Sandbox, buka daftar video publik akun, dan buat Post dari video yang belum tertaut. |
+| Analytics | Tinjau tayangan, suka, komentar, dan bagikan pada video tertaut. Gunakan filter periode berdasarkan tanggal unggah WIB. |
+| AI Studio | Susun ide, naskah, caption, dan hashtag dalam percakapan yang tersimpan. Telusuri referensi, uji prediksi ide, dan tinjau usulan sebelum disimpan ke Posts. |
+| Settings | Ubah profil usaha dan preferensi. Atur endpoint, model, dan API key AI milik sendiri, lalu tes koneksi. |
 
-## Setup lokal
+Publikasi video dilakukan manual di TikTok. Fitur Posts dan Calendar dapat digunakan setelah onboarding. Koneksi TikTok dan konfigurasi AI dapat ditambahkan kemudian sesuai kebutuhan.
 
-1. Clone repo dan masuk ke folder proyek.
+## Stack dan alur data
 
-   ```bash
-   git clone https://github.com/Mazees/nobnob-ai.git
-   cd nobnob-ai
-   npm ci
-   ```
+- **Web:** Next.js App Router, React, Tailwind CSS, TanStack Query, React Hook Form, dan Zod.
+- **Data dan autentikasi:** Supabase Auth dengan Google, PostgreSQL, Row Level Security, serta Supabase Vault untuk menyimpan rahasia yang sudah dienkripsi oleh backend.
+- **AI Studio:** `react-agent-js`, model OpenAI-compatible yang dipilih pengguna, Google Trends Indonesia RSS untuk topik penelusuran, dan Google News Indonesia RSS untuk referensi artikel.
+- **TikTok:** Login Kit Web dan Display API. Accounts menelusuri video publik sebagai sumber histori prediksi. Dashboard dan Analytics meminta statistik video tertaut melalui API resmi saat data dimuat atau disegarkan.
+- **Prediksi:** FastAPI di repo terpisah. Backend NobNob mengirim fitur konten dan rasio interaksi historis, lalu membandingkan estimasi model dengan rata-rata tayangan akun.
 
-2. Salin `.env.example` ke `.env.local` di root proyek.
+## Menjalankan secara lokal
 
-   ```powershell
-   Copy-Item .env.example .env.local
-   ```
+Siapkan Git, Node.js `>=20.9.0`, npm, serta proyek Supabase pengembangan. Untuk mode tunnel, pasang `cloudflared` dan pastikan tersedia di PATH.
 
-   Di macOS atau Linux, gunakan `cp .env.example .env.local`.
+```bash
+git clone https://github.com/Mazees/nobnob-ai.git
+cd nobnob-ai
+npm ci
+```
 
-3. Isi `.env.local` dengan URL proyek dan publishable key Supabase pengembangan.
+Salin `.env.example` ke `.env.local`. Di PowerShell gunakan `Copy-Item .env.example .env.local`. Di macOS atau Linux gunakan `cp .env.example .env.local`. Isi konfigurasi Supabase untuk mulai memakai aplikasi.
 
-   ```env
-   NEXT_PUBLIC_SUPABASE_URL=
-   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
-   AI_PREDICTION_BASE_URL=http://127.0.0.1:8000
-   AI_PREDICTION_API_KEY=<key-yang-sama-dengan-server-model>
-   ```
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+```
 
-   Simpan `.env.local` secara lokal. Gunakan `.env.example` untuk mencatat nama variabel yang dibutuhkan tim.
+```bash
+npm run dev:local
+```
 
-4. Jalankan server pengembangan.
+Buka [localhost:3000](http://localhost:3000). Gunakan `npm run dev` jika perlu menjalankan Next.js dan Cloudflare Quick Tunnel sekaligus. URL HTTPS muncul pada log `[tunnel]` dan bisa berubah saat tunnel dimulai ulang. Gunakan origin yang terdaftar ketika menguji callback OAuth. `Ctrl+C` menghentikan proses pengembangan yang dijalankan perintah tersebut.
 
-   ```bash
-   npm run dev
-   ```
+## Supabase dan login Google
 
-   Next.js dan Cloudflare Tunnel berjalan dalam satu terminal. Buka [localhost:3000](http://localhost:3000) atau URL HTTPS yang muncul pada log [tunnel]. URL tunnel bersifat sementara dan bisa berubah setiap kali dimulai. Tekan Ctrl+C untuk menghentikan keduanya.
+1. Untuk proyek kosong, jalankan [bootstrap NobNob](sql/nobnob_bootstrap.sql). Bootstrap mencakup skema publik sampai penyimpanan percakapan.
+2. Untuk proyek lama, ikuti [panduan SQL](sql/README.md) dan lanjutkan dari migrasi terakhir yang tercatat. Gunakan jalur migrasi sesuai skema yang sudah ada.
+3. Setelah bootstrap, terapkan migrasi lanjutan sesuai urutan berikut untuk mengaktifkan fitur yang dipakai.
 
-   Gunakan `npm run dev:web` jika hanya perlu menjalankan Next.js. Gunakan `npm run dev:local` untuk menjalankan Next.js tanpa tunnel.
+   | Urutan | Migrasi |
+   | --- | --- |
+   | 1 | [Vault TikTok](sql/20261124000100_nobnob_tiktok_vault.sql) |
+   | 2 | [Accounts TikTok dan enkripsi token](sql/20261124000200_nobnob_tiktok_accounts.sql) |
+   | 3 | [Agent AI Studio](sql/20261125000100_nobnob_ai_agent.sql) |
+   | 4 | [Penghapusan sesi AI Studio](sql/20261125000200_nobnob_ai_conversation_delete.sql) |
+   | 5 | [Penyimpanan prediksi Post](sql/20261125000300_nobnob_post_prediction_insert.sql) |
+   | 6 | [Settings dan enkripsi API key AI](sql/20261203000100_nobnob_ai_settings.sql) |
 
-## Layanan prediksi lokal
+4. Aktifkan Google di Supabase Auth. Atur Site URL dan allowlist redirect untuk origin yang dipakai. Callback aplikasi adalah `/auth/callback`. Jika masih ada hook pendaftaran whitelist dari versi lama, nonaktifkan hook tersebut.
+5. Masuk melalui `/login`, simpan profil di `/onboarding`, lalu buka `/dashboard`. Gunakan dua akun terpisah untuk memeriksa isolasi data.
 
-Model FastAPI berada di repo terpisah `nobnob-prediction-api`. Jalankan layanan tersebut dari terminalnya sendiri sesuai README repo model. Saat berjalan di port 8000, gunakan `AI_PREDICTION_BASE_URL=http://127.0.0.1:8000` pada `.env.local` NobNob. Untuk deployment, isi `AI_PREDICTION_BASE_URL` dengan URL HTTPS layanan model dan `AI_PREDICTION_API_KEY` dengan key yang sama di kedua project Vercel. Isi key hanya di environment server.
+## Mengaktifkan integrasi
 
-## Branch tim
+| Fitur | Variabel dan langkah |
+| --- | --- |
+| TikTok Sandbox | Isi `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REDIRECT_URI`, `TIKTOK_DATABASE_URL`, dan `TIKTOK_TOKEN_ENCRYPTION_KEY`. Aktifkan Login Kit Web dan Display API dengan scope `user.info.basic` dan `video.list`. Tambah akun uji dan daftarkan callback HTTPS `/api/accounts/tiktok/callback` di Developer Portal. |
+| AI Studio | Isi `AI_DATABASE_URL` dan `AI_PROVIDER_KEY_ENCRYPTION_KEY`. Setelah login, buka **Settings → AI Studio**, simpan endpoint HTTPS publik, model yang mendukung function calling, dan API key milikmu. Jalankan **Tes Koneksi**. |
+| Prediksi | Isi `AI_PREDICTION_BASE_URL` dengan origin FastAPI dan samakan `AI_PREDICTION_API_KEY` pada server web dan server model. Sambungkan akun TikTok yang punya histori video publik. |
 
-Sebelum mulai mengerjakan tugas, pindah ke branch masing-masing (`dev-mada`, `dev-cleo`, atau `dev-novan`) dan ambil perubahan terbaru dengan `git pull origin staging`. Buka PR ke `staging` setelah tugas selesai dan diuji.
+`TIKTOK_DATABASE_URL` dan `AI_DATABASE_URL` memakai role backend berbeda pada database Supabase yang sama. Buat kunci enkripsi terpisah dengan `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"`. Gunakan `TIKTOK_DATABASE_CA` atau `AI_DATABASE_CA` jika koneksi PostgreSQL memerlukan CA khusus. Simpan kredensial dan kunci server di environment. Lihat [.env.example](.env.example) untuk daftar lengkap.
 
-## Auth publik dan onboarding
+### Performa konten
 
-NobNob memakai satu akun Google untuk satu usaha. Website utama ada di /, login/daftar di /login, dan profil usaha awal di /onboarding. Pengguna baru tidak memerlukan whitelist atau seed admin. Pengguna Auth lama yang belum memiliki profil aplikasi dibuatkan profil idempoten saat sesi diperiksa.
+Buka panel **Prediksi performa** di Posts atau minta AI Studio menguji sebuah ide. Prediksi menggunakan durasi 10–180 detik, jadwal mendatang dalam WIB, hingga 15 hashtag unik, serta histori TikTok lengkap dengan video yang memenuhi syarat. Caption dapat dikosongkan. Hasil tampil sebagai **Berpotensi Turun** di bawah 90%, **Berpotensi Stabil** pada 90–110%, atau **Berpotensi Naik** di atas 110% dari rata-rata tayangan akun. Perubahan input terkait meminta penghitungan ulang. Tayangan aktual baru dapat dilihat setelah video diunggah.
 
-Gunakan skema publik dari sql/20261120000100_nobnob_public_access_migration.sql; jangan menjalankan ulang SQL legacy atau posts_member_mutations setelahnya. Mada mengelola penerapan SQL dan konfigurasi Supabase. Pastikan provider Google aktif, pendaftaran diizinkan, Before User Created Hook whitelist dinonaktifkan, serta redirect callback Google/Supabase diizinkan untuk origin lokal atau deployment yang dipakai. Tidak menggunakan service_role.
+Model FastAPI menggunakan Random Forest Regressor. Tabel perbandingan empat kandidat, sumber input pelatihan, alasan pemilihan, dan keterbatasan pada akun baru dijelaskan di [README Prediction API](https://github.com/NobNobAI/nobnob-prediction-api#evaluasi-model). Layanan dapat diperiksa melalui [Swagger Prediction API](https://nobnob-prediction-api.vercel.app/docs).
 
-GET /api/me mengembalikan identitas sendiri dan onboardingCompleted. POST /api/onboarding menerima nama wajib (maksimal 160 karakter) serta deskripsi dan preferensi konten opsional (masing-masing maksimal 5000 karakter). Pengulangan tidak membuat atau menimpa usaha. API fitur memerlukan onboarding; tanpa sesi 401 dan belum onboarding 409 ONBOARDING_REQUIRED.
+## Deployment
 
-## CRUD Posts
+Deploy web Next.js dan Prediction API sebagai dua proyek Vercel. Untuk prediksi lokal, jalankan FastAPI mengikuti README repo model dan gunakan `http://127.0.0.1:8000` sebagai `AI_PREDICTION_BASE_URL` pada web lokal.
 
-Halaman /dashboard/posts memakai sesi pengguna dan RLS pemilik. Service menambahkan filter UUID pemilik ke query dan tidak menerima user_id dari body. Cache UI memakai identitas pengguna; logout dan pergantian akun membersihkan data tampilan, termasuk pemberitahuan ke tab lain.
+1. Terapkan migrasi ke Supabase tujuan dan isi environment Vercel sesuai fitur yang akan dipakai.
+2. Atur Site URL dan redirect Google/Supabase sesuai domain web. Jika memakai TikTok Sandbox, daftarkan callback HTTPS yang sama dengan `TIKTOK_REDIRECT_URI`.
+3. Buka `/health` pada layanan model untuk memeriksa pemuatan model. Lalu uji prediksi dari aplikasi. Lakukan deployment ulang setelah menambahkan atau mengganti environment variable pada Vercel.
+4. Uji login, onboarding, perubahan jadwal, penautan video, statistik, dan persetujuan usulan di AI Studio. Uji pada desktop dan HP. OAuth TikTok memakai akun uji yang diizinkan Sandbox.
 
-Tahap ini memvalidasi format link TikTok penuh. Kepemilikan video melalui API resmi, Analytics, Calendar dan prediksi baru belum aktif. AI Studio sudah menyimpan sesi/pesan dan judul setelah migrasi penyimpanan diterapkan; jawaban LLM belum aktif. Jadwal saat ini dikelola melalui Posts; unggah tetap manual.
-
-## Pemeriksaan sebelum PR
+## Pengujian dan kontribusi
 
 ```bash
 npm run lint
-npm run test
+npm test
 npm run build
 npm run test:browser
 ```
 
-`npm run test` menguji validasi, service Posts, dan policy RLS pada PostgreSQL lokal dalam memori (PGlite). `npm run test:browser` menjalankan aplikasi asli pada port 3101 serta fixture Auth/PostgREST lokal pada port 54329. Kedua pengujian tidak mengakses atau mengubah Supabase tim dan tidak memakai konfigurasi rahasia dari `.env.local`. Pastikan kedua port kosong. Browser test menggunakan Google Chrome; jika belum terpasang, pasang Chrome atau sesuaikan `channel` pada `playwright.config.mjs` dengan browser Playwright yang tersedia.
+Tes unit dan integrasi SQL memakai PostgreSQL dalam memori melalui PGlite. Playwright memakai Chrome serta fixture Auth/PostgREST lokal pada port `54329` dan aplikasi pada port `3101`. Pastikan kedua port tersedia. Fixture dipakai untuk verifikasi lokal. Periksa Google, TikTok, provider AI, dan API prediksi secara terpisah bila menguji koneksi dengan layanan yang sebenarnya.
 
-Pengujian browser memakai skema publik serta beberapa identitas fixture. Callback PKCE diuji dengan provider lokal, bukan login Google sungguhan. Tidak ada bypass auth fixture dalam kode produksi. Untuk memverifikasi Google asli, buka /login setelah konfigurasi Supabase siap, lalu cek onboarding, CRUD dan logout menggunakan dua akun yang berbeda. Tes legacy database tetap memverifikasi riwayat migrasi lama.
+Gunakan branch pengembangan tim seperti `dev-mada`, `dev-cleo`, atau `dev-novan`. Ambil perubahan terbaru dari `staging`, jalankan pemeriksaan terkait, lalu arahkan pull request ke `staging` dengan nomor kartu Sprint.
 
-## Integrasi token TikTok (S1-10)
+## Dokumentasi proyek
 
-Panduan penerapan migrasi oleh Mada dan penggunaan fungsi backend oleh Novan tersedia pada [dokumentasi Vault TikTok](docs/features/s1-10-tiktok-vault.md). Dokumen memuat parameter, contoh hasil, setup role/database server, checklist staging, serta koreksi error izin fungsi internal Vault. Migrasi saja belum mengaktifkan OAuth atau endpoint Accounts.
+- [Rancangan teknis dan kontrak API](Rancangan_Teknis_dan_Sprint_NobNob.md)
+- [Migrasi SQL](sql/README.md)
+- [Accounts dan histori TikTok](docs/features/accounts-tiktok-history.md) · [Vault TikTok](docs/features/s1-10-tiktok-vault.md)
+- [AI Studio dan Settings](docs/features/ai-studio-agents.md)
+- [Dashboard](docs/features/dashboard.md) · [Calendar](docs/features/s2-06-calendar.md) · [Analytics](docs/features/s2-07-analytics.md)
+- [Board Trello NobNob](https://trello.com/b/4tz4FZ5m/nobnob)
 
-## Accounts TikTok
-
-Panduan setup sandbox, callback HTTPS, enkripsi token di backend dan kontrak histori tersedia di [Accounts TikTok sebagai sumber histori](docs/features/accounts-tiktok-history.md). Terapkan migrasi tambahan setelah S1-10 dan lengkapi ENV TikTok pada .env.example. Data video tidak dipersist. Saat konfigurasi belum tersedia, koneksi menampilkan pesan layanan belum tersedia; tidak memakai data simulasi sebagai data akun. Penautan/impor Post belum menjadi bagian tahap ini.
-
-## AI Studio
-
-Pengguna mengisi endpoint, model, dan API key sendiri di **Settings → AI Studio**. Lengkapi migrasi dan kunci enkripsi server sesuai panduan sebelum mengaktifkan fitur ini. Posts dan jadwal dapat digunakan setelah profil usaha dibuat.
-
-Lihat [panduan aktivasi AI Studio](docs/features/ai-studio-agents.md) untuk konfigurasi model, role backend, persetujuan perubahan Post, dan Google Trends RSS.
+Kontak Tim NobNob: [nobnob@madaputra.my.id](mailto:nobnob@madaputra.my.id).

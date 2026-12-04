@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { onboardingSchema } from "@/lib/auth/businessProfile";
 import { Button, TextInput } from "@/components/Controls";
 import LogoutButton from "@/components/LogoutButton";
+import NobNobBrand from "@/components/NobNobBrand";
 
 export default function OnboardingForm({ email }) {
   const [error, setError] = useState("");
@@ -46,9 +47,7 @@ export default function OnboardingForm({ email }) {
   }
   return (
     <div className="w-full max-w-xl rounded-card border border-border bg-surface p-6 sm:p-9">
-      <p className="font-primary text-2xl font-bold">
-        Nob<span className="text-primary">Nob</span>
-      </p>
+      <NobNobBrand className="text-2xl" />
       <h1 className="mt-7 font-primary text-2xl font-semibold">
         Kenalkan usahamu
       </h1>
