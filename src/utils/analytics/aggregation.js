@@ -140,12 +140,6 @@ export function normalizeLinkedVideoRecord(post, liveVideoMetrics = null) {
     post.uploaded_at ??
     post.publishedAt ??
     post.published_at ??
-    post.scheduled_at ??
-    post.scheduledAt ??
-    post.created_at ??
-    post.createdAt ??
-    post.updated_at ??
-    post.updatedAt ??
     null;
 
   const formattedUploadTime = rawUploadedAt
@@ -390,6 +384,7 @@ export function buildContinuousDailySeries(items, { from, to } = {}) {
       uploadsCount: 0,
       postsWithMetricsCount: 0,
       hasMetrics: true,
+      metricCounts: Object.fromEntries(CORE_METRIC_KEYS.map(key => [key, 0])),
     });
   }
 
@@ -407,11 +402,16 @@ export function buildContinuousDailySeries(items, { from, to } = {}) {
       const value = item.metrics?.[key];
       if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) {
         bucket[key] += value;
+        bucket.metricCounts[key]++;
       }
     }
   }
 
   for (const bucket of bucketsByDate.values()) {
+    for (const key of CORE_METRIC_KEYS) {
+      if (bucket.uploadsCount > 0 && bucket.metricCounts[key] === 0) bucket[key] = null;
+    }
+    delete bucket.metricCounts;
     bucket.hasMetrics =
       bucket.uploadsCount === 0 || bucket.postsWithMetricsCount > 0;
   }

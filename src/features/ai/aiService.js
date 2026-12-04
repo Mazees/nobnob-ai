@@ -94,12 +94,26 @@ export function createAiService(supabase, userId) {
         throw new ApiError(404, "NOT_FOUND", "Percakapan tidak ditemukan.");
       return data;
     },
+    async remove(id) {
+      uuidSchema.parse(id);
+      const { data, error } = await supabase
+        .from("ai_conversations")
+        .delete()
+        .eq("id", id)
+        .eq("user_id", userId)
+        .select("id")
+        .maybeSingle();
+      check(error);
+      if (!data) throw new ApiError(404, "NOT_FOUND", "Sesi tidak ditemukan.");
+      return data;
+    },
     async messages(id, query) {
       const conversation = await get(id);
       const cursor = parseMessageCursor(query);
       let request = supabase
         .from("ai_messages")
         .select(MESSAGE_COLUMNS)
+        .neq("content", "")
         .eq("user_id", userId)
         .eq("conversation_id", id);
       if (cursor)

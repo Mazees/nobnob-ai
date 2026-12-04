@@ -45,3 +45,10 @@ export async function analyticsRequest(params = {}, { signal } = {}) {
 
   return result;
 }
+
+export function analyticsQueryOptions(queryKeys, params) {
+  return {
+    queryKey: queryKeys.analyticsReport(params),
+    queryFn: ({ signal }) => analyticsRequest(params, { signal }),
+  };
+}

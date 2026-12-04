@@ -7,9 +7,12 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useWorkspace } from "@/components/WorkspaceQueryProvider";
-import { aiRequest } from "./aiApi";
+import { invalidatePosts } from "../posts/queryKeys";
+import { aiRequest, runAiMessage } from "./aiApi";
 import { uuidSchema, sendMessageSchema } from "./aiSchema";
 import RenameConversation from "./RenameConversation";
+import DeleteConversation from "./DeleteConversation";
+import ChatMarkdown from "./ChatMarkdown";
 
 function Icon({ children, className = "size-5" }) {
   return (
@@ -27,6 +30,33 @@ function Icon({ children, className = "size-5" }) {
     </svg>
   );
 }
+const toolStatus = {
+  waiting_model: "Menunggu jawaban AI…",
+  search_trends: "Mencari topik yang relevan…",
+  search_information: "Mencari artikel…",
+  read_web_page: "Membaca sumber…",
+  get_performance_summary: "Merangkum performa konten…",
+  get_trending_topics: "Mencari topik yang sedang tren…",
+  predict_content_performance: "Menghitung potensi tayangan…",
+  search_posts: "Mencari postingan yang cocok…",
+  get_post: "Membaca detail postingan…",
+  get_content_schedule: "Mengecek kalender konten…",
+  get_content_performance: "Mengambil statistik video…",
+  create_post: "Menyiapkan usulan postingan baru…",
+  update_post: "Menyiapkan usulan perubahan…",
+  delete_post: "Menyiapkan usulan hapus…",
+  apply_post_proposal: "Menerapkan perubahan yang disetujui…",
+  cancel_post_proposal: "Membatalkan usulan…",
+  retry_provider: "Menyambungkan kembali ke AI…",
+};
+const readingMessage = "Membaca pesan…";
+
+const approveProposalLabel = {
+  create_post: "Simpan ke Posts",
+  update_post: "Simpan perubahan",
+  delete_post: "Hapus Post",
+};
+
 const starters = [
   {
     title: "Cari ide konten",
@@ -63,17 +93,26 @@ export default function AiStudio() {
   const params = useSearchParams();
   const activeId = params.get("conversation") || null;
   const validId = !activeId || uuidSchema.safeParse(activeId).success;
-  const { queryKeys } = useWorkspace();
+  const { queryKeys, user } = useWorkspace();
   const client = useQueryClient();
   const [drafts, setDrafts] = useState({});
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [rename, setRename] = useState(null);
+  const [deleteSession, setDeleteSession] = useState(null);
+  const [sessionMenu, setSessionMenu] = useState(null);
   const [sendError, setSendError] = useState("");
+  const [runStatus, setRunStatus] = useState(null);
+  const [runRetry, setRunRetry] = useState(null);
+  const [stopping, setStopping] = useState(false);
+  const [stoppedRun, setStoppedRun] = useState(null);
+  const activeRun = useRef(null);
+  const [proposalError, setProposalError] = useState(null);
   const [savingState, setSavingState] = useState(false);
   const composer = useRef(null);
   const scroll = useRef(null);
+  const followReply = useRef(true);
   const scrollState = useRef({ id: null, last: null, prepend: null });
   const attempts = useRef({});
   const saving = useRef(false);
@@ -129,6 +168,7 @@ export default function AiStudio() {
     ).values(),
   ];
   const active = history.data?.pages[0]?.data.conversation;
+  const activeProposal = history.data?.pages[0]?.meta.activeProposal;
   const messages = [
     ...new Map(
       (
@@ -138,7 +178,14 @@ export default function AiStudio() {
       ).map((item) => [item.id, item]),
     ).values(),
   ];
-  const lastId = messages.at(-1)?.id;
+  const latestMessage = messages.at(-1);
+  const lastId = latestMessage?.stopped ? latestMessage.reply_to : latestMessage?.id;
+  const stoppedLocally = stoppedRun?.id === activeId && stoppedRun.messageId === lastId;
+  const retryStopped = latestMessage?.stopped || stoppedLocally;
+  const showRunBubble = runStatus !== null &&
+    runStatus.conversationId === activeId && runStatus.messageId === lastId;
+  const streamedText = showRunBubble ? runStatus.text : "";
+  const streamedCommentary = showRunBubble ? runStatus.commentary : null;
   useLayoutEffect(() => {
     const element = scroll.current;
     if (!element || !history.data) return;
@@ -148,29 +195,139 @@ export default function AiStudio() {
       element.scrollTop =
         state.prepend.top + element.scrollHeight - state.prepend.height;
       state.prepend = null;
-    } else if (state.last !== lastId) element.scrollTop = element.scrollHeight;
+    } else if (state.last !== lastId || showRunBubble) element.scrollTop = element.scrollHeight;
     state.id = activeId;
     state.last = lastId;
-  }, [activeId, lastId, history.data]);
+  }, [activeId, lastId, history.data, showRunBubble]);
+  useLayoutEffect(() => {
+    const element = scroll.current;
+    if ((streamedText || streamedCommentary?.length) && element && followReply.current) element.scrollTop = element.scrollHeight;
+  }, [streamedText, streamedCommentary]);
   function setDraft(value) {
     setDrafts((current) => ({ ...current, [key]: value }));
     setSendError("");
   }
-  function select(id) {
+  function select(id, replace = false) {
     if (saving.current) return;
     setSendError("");
     setHistoryOpen(false);
+    setSessionMenu(null);
     const next = new URLSearchParams(params.toString());
     if (id) next.set("conversation", id);
     else next.delete("conversation");
-    router.push(`/dashboard/ai-studio${next.size ? `?${next}` : ""}`, {
+    router[replace ? "replace" : "push"](`/dashboard/ai-studio${next.size ? `?${next}` : ""}`, {
       scroll: false,
     });
     composer.current?.focus();
   }
+  async function respond(request) {
+    followReply.current = true;
+    function showStatus(label) {
+      setRunStatus({ conversationId: request.id, messageId: request.messageId, label, text: "", commentary: [] });
+    }
+    const execution = { ...request, attemptId: crypto.randomUUID(), controller: new AbortController() };
+    activeRun.current = execution;
+    setStoppedRun(null);
+    showStatus(readingMessage);
+    try {
+      const result = await runAiMessage(request.id, request.messageId, {
+        attemptId: execution.attemptId,
+        signal: execution.controller.signal,
+        onStatus: tool => {
+          if (!tool) return;
+          setRunStatus(current => {
+            if (!current || (tool === "waiting_model" && current.tool && current.tool !== "waiting_model"))
+              return current;
+            const label = Object.hasOwn(toolStatus, tool) ? toolStatus[tool] : "Memproses permintaan…";
+            return { ...current, tool, label };
+          });
+        },
+        onDelta: text => setRunStatus(current => current && { ...current, text: (current.text + text).slice(0, 10000) }),
+        onReset: () => setRunStatus(current => current && { ...current, text: "" }),
+        onCommentary: text => setRunStatus(current => current && { ...current, text: "", commentary: [...current.commentary, text] }),
+      });
+      if (typeof result.content === "string") {
+        setRunStatus(current => current && { ...current, text: result.content, commentary: result.commentary ?? current.commentary });
+      }
+      setRunRetry(null);
+      if (result.posts_changed) await invalidatePosts(client, user.id);
+    } catch (error) {
+      if (execution.controller.signal.aborted) return;
+      setRunStatus(null);
+      setRunRetry(request);
+      setSendError(error.message);
+      // A disconnect can happen after a committed Post change.
+      await invalidatePosts(client, user.id);
+    } finally {
+      try {
+        await client.invalidateQueries({ queryKey: queryKeys.ai });
+      } finally {
+        if (activeRun.current === execution) {
+          activeRun.current = null;
+          setRunStatus(null);
+        }
+      }
+    }
+  }
+
+  async function stopResponse() {
+    const execution = activeRun.current;
+    if (!execution || stopping) return;
+    setStopping(true);
+    setSendError("");
+    try {
+      const { data } = await aiRequest(`/${execution.id}/run/stop`, {
+        method: "POST",
+        body: { message_id: execution.messageId, attempt_id: execution.attemptId },
+      });
+      execution.controller.abort();
+      if (data.status === "stopped" || data.status === "not_running")
+        setStoppedRun({ id: execution.id, messageId: execution.messageId });
+      if (data.posts_changed) await invalidatePosts(client, user.id);
+      await client.invalidateQueries({ queryKey: queryKeys.ai });
+    } catch (error) {
+      setSendError(error.message);
+    } finally {
+      setStopping(false);
+    }
+  }
+  async function retryResponse(request) {
+    if (saving.current) return;
+    saving.current = true;
+    setSavingState(true);
+    setSendError("");
+    try {
+      await respond(request);
+    } finally {
+      saving.current = false;
+      setSavingState(false);
+    }
+  }
+  async function decideProposal(proposalId, action) {
+    if (saving.current || !activeId) return;
+    saving.current = true;
+    setSavingState(true);
+    setProposalError(null);
+    try {
+      const { data } = await aiRequest(`/${activeId}/proposal`, {
+        method: "POST",
+        body: { proposal_id: proposalId, action },
+      });
+      if (data.posts_changed) await invalidatePosts(client, user.id);
+    } catch (error) {
+      setProposalError({ conversationId: activeId, message: error.message });
+      await invalidatePosts(client, user.id);
+    } finally {
+      await client.invalidateQueries({ queryKey: queryKeys.ai });
+      saving.current = false;
+      setSavingState(false);
+    }
+  }
   async function send(event) {
     event.preventDefault();
     if (saving.current) return;
+    setRunRetry(null);
+    setProposalError(null);
     const parsed = sendMessageSchema.shape.content.safeParse(draft);
     if (!parsed.success) {
       setSendError(parsed.error.issues[0].message);
@@ -211,6 +368,7 @@ export default function AiStudio() {
         router.push(`/dashboard/ai-studio?${next}`, { scroll: false });
       }
       await client.invalidateQueries({ queryKey: queryKeys.ai });
+      await respond(request);
       composer.current?.focus();
     } catch (error) {
       setSendError(error.message);
@@ -232,6 +390,30 @@ export default function AiStudio() {
     await renameMutation.mutateAsync({ id: rename.id, title });
     await client.invalidateQueries({ queryKey: queryKeys.ai });
     setRename(null);
+  }
+  async function removeSession(id) {
+    if (saving.current) return;
+    saving.current = true;
+    setSavingState(true);
+    try {
+      await aiRequest(`/${id}`, { method: "DELETE" });
+      await client.cancelQueries({ queryKey: queryKeys.aiMessages(id) });
+      client.removeQueries({ queryKey: queryKeys.aiMessages(id) });
+      const listKey = [...queryKeys.ai, "conversations"];
+      client.setQueriesData({ queryKey: listKey }, (cached) => cached && ({
+        ...cached,
+        pages: cached.pages.map(page => ({ ...page, data: page.data.filter(session => session.id !== id) })),
+      }));
+      setDrafts(current => Object.fromEntries(Object.entries(current).filter(([sessionId]) => sessionId !== id)));
+      delete attempts.current[id];
+      setRunRetry(current => current?.id === id ? null : current);
+      setDeleteSession(null);
+      void client.invalidateQueries({ queryKey: listKey });
+    } finally {
+      saving.current = false;
+      setSavingState(false);
+    }
+    if (id === activeId) select(null, true);
   }
   const unavailable = !!activeId && (!validId || !active || history.isError);
   return (
@@ -321,7 +503,20 @@ export default function AiStudio() {
             {sessions.map((session) => (
               <li
                 key={session.id}
-                className={`flex w-full items-center rounded-control pr-1 transition-colors hover:bg-background ${activeId === session.id ? "bg-accent text-primary" : ""}`}
+                className={`flex w-full flex-wrap items-center rounded-control pr-1 transition-colors hover:bg-background ${activeId === session.id ? "bg-accent text-primary" : ""}`}
+                onBlur={event => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
+                    setSessionMenu(current => current === session.id ? null : current);
+                  }
+                }}
+                onKeyDown={event => {
+                  if (event.key === "Escape" && sessionMenu === session.id) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.currentTarget.querySelector("button[aria-expanded]")?.focus();
+                    setSessionMenu(null);
+                  }
+                }}
               >
                 <button
                   type="button"
@@ -352,15 +547,37 @@ export default function AiStudio() {
                 </button>
                 <button
                   type="button"
-                  aria-label={`Ganti judul ${session.title}`}
+                  aria-label={`Opsi sesi ${session.title}`}
+                  aria-expanded={sessionMenu === session.id}
+                  aria-controls={sessionMenu === session.id ? `ai-session-menu-${session.id}` : undefined}
                   disabled={busy}
-                  onClick={() => setRename(session)}
+                  onClick={() => setSessionMenu(current => current === session.id ? null : session.id)}
                   className="mr-1 grid size-8 shrink-0 cursor-pointer place-items-center rounded-control text-muted hover:bg-sidebar-active disabled:opacity-50"
                 >
                   <Icon className="size-4">
                     <path d="M5 12h.01M12 12h.01M19 12h.01" />
                   </Icon>
                 </button>
+                {sessionMenu === session.id && (
+                  <div id={`ai-session-menu-${session.id}`} className="mx-1 mb-1 grid w-full rounded-control border border-border bg-surface p-1 text-foreground">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => { setSessionMenu(null); setRename(session); }}
+                      className="cursor-pointer rounded-control px-3 py-2 text-left text-xs hover:bg-accent disabled:opacity-50"
+                    >
+                      Ganti judul
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => { setSessionMenu(null); setDeleteSession(session); }}
+                      className="cursor-pointer rounded-control px-3 py-2 text-left text-xs text-danger hover:bg-danger-soft disabled:opacity-50"
+                    >
+                      Hapus sesi
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -399,7 +616,6 @@ export default function AiStudio() {
             <p className="truncate text-xs text-muted">
               {active?.title || (activeId ? "Percakapan" : "Percakapan baru")}
             </p>
-            <p className="mt-1 text-[10px] text-muted">AI belum terhubung</p>
           </div>
           <button
             type="button"
@@ -415,6 +631,10 @@ export default function AiStudio() {
         </header>
         <div
           ref={scroll}
+          onScroll={event => {
+            const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+            followReply.current = scrollHeight - scrollTop - clientHeight < 64;
+          }}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-8 sm:px-8"
           aria-live="polite"
         >
@@ -460,11 +680,60 @@ export default function AiStudio() {
                 <div
                   key={message.id}
                   data-message-id={message.id}
-                  className={`${message.role === "user" ? "ml-auto rounded-br-sm bg-sidebar" : "mr-auto rounded-bl-sm bg-surface"} max-w-[90%] whitespace-pre-wrap wrap-anywhere rounded-2xl px-5 py-3 text-sm leading-7`}
+                  className={`${message.role === "user" ? "ml-auto rounded-2xl rounded-br-sm bg-sidebar px-4 py-2 whitespace-pre-wrap" : "mr-auto w-full"} max-w-[90%] wrap-anywhere text-sm leading-6`}
                 >
-                  {message.content}
+                  {message.role === "user" ? message.content :
+                    <div className={message.id === activeProposal?.messageId ? "rounded-2xl border border-border bg-surface p-4" : undefined}>
+                      {message.stopped && <p className="mb-1 text-xs font-medium text-muted">Dihentikan</p>}
+                      {message.commentary?.map(text => (
+                        <div key={text} className="mb-2 text-muted"><ChatMarkdown content={text} /></div>
+                      ))}
+                      <ChatMarkdown content={message.content} />
+                    </div>}
+                  {message.id === activeProposal?.messageId &&
+                    Object.hasOwn(approveProposalLabel, activeProposal.kind) && (
+                      <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => decideProposal(message.id, "approve")}
+                          className={`cursor-pointer rounded-control px-3 py-1.5 text-xs font-semibold disabled:cursor-default disabled:opacity-50 ${
+                            activeProposal.kind === "delete_post" ? "bg-danger-soft text-danger" : "bg-primary text-primary-foreground hover:bg-primary-hover"
+                          }`}
+                        >
+                          {approveProposalLabel[activeProposal.kind]}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => decideProposal(message.id, "cancel")}
+                          className="cursor-pointer rounded-control border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:cursor-default disabled:opacity-50"
+                        >
+                          Batalkan
+                        </button>
+                      </div>
+                    )}
+
                 </div>
               ))}
+              {showRunBubble && (
+                <div className="mr-auto w-full max-w-[90%] space-y-2 text-sm leading-6">
+                  {streamedCommentary?.map(text => (
+                    <div key={text} className="text-muted"><ChatMarkdown content={text} /></div>
+                  ))}
+                  {streamedText && <div aria-hidden="true"><ChatMarkdown content={streamedText} /></div>}
+                  {!streamedText && (
+                    <div role="status" className="flex items-center gap-2 text-xs leading-5 text-muted">
+                      <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5 text-primary">
+                        <span className="size-1.5 rounded-full bg-current motion-safe:animate-bounce" />
+                        <span className="size-1.5 rounded-full bg-current motion-safe:animate-bounce [animation-delay:120ms]" />
+                        <span className="size-1.5 rounded-full bg-current motion-safe:animate-bounce [animation-delay:240ms]" />
+                      </span>
+                      <span>{runStatus.label}</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           ) : (
             <div className="mx-auto flex min-h-full max-w-[820px] flex-col justify-center pb-6">
@@ -517,6 +786,15 @@ export default function AiStudio() {
           )}
         </div>
         <div className="shrink-0 px-4 pt-2 pb-5 sm:px-8 sm:pb-7">
+          {proposalError?.conversationId === activeId && (
+            <p role="alert" className="mx-auto mb-3 max-w-[820px] text-xs text-danger">{proposalError.message}</p>
+          )}
+          {!busy && !sendError && (latestMessage?.role === "user" || retryStopped) && (
+            <button type="button" className="mx-auto mb-3 block text-xs text-primary underline"
+              onClick={() => retryResponse({ id: activeId, messageId: lastId })}>
+              {retryStopped ? "Coba lagi" : "Lanjutkan jawaban"}
+            </button>
+          )}
           {sendError && (
             <div
               role="alert"
@@ -525,8 +803,8 @@ export default function AiStudio() {
               <p className="flex-1">{sendError}</p>
               <button
                 type="button"
-                disabled={busy}
-                onClick={send}
+                disabled={(busy && !runStatus) || stopping}
+                onClick={runStatus ? stopResponse : runRetry?.id === activeId ? () => retryResponse(runRetry) : send}
                 className="cursor-pointer underline"
               >
                 Coba lagi
@@ -543,33 +821,44 @@ export default function AiStudio() {
               placeholder="Tulis idemu di sini…"
               value={draft}
               disabled={busy || unavailable}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                if (draft.trim() && !busy && !unavailable) event.currentTarget.form?.requestSubmit();
+              }}
               maxLength={10000}
               onChange={(event) => setDraft(event.target.value)}
-              rows={2}
-              className="max-h-40 min-h-14 w-full resize-none bg-transparent px-1 py-1 text-sm leading-6 outline-none disabled:opacity-50"
+              rows={1}
+              className="max-h-36 min-h-6 w-full resize-none [field-sizing:content] bg-transparent px-1 text-sm leading-6 outline-none disabled:opacity-50"
             />
             <div className="mt-2 flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 px-1 text-[11px] font-medium text-muted">
-                {busy ? (
-                  <span role="status">Menyimpan pesan…</span>
-                ) : (
-                  "NobNob AI"
-                )}
+                NobNob AI
               </span>
               <button
-                type="submit"
-                aria-label="Kirim pesan"
-                disabled={!draft.trim() || busy || unavailable}
+                key={runStatus ? "stop" : "send"}
+                type={runStatus ? "button" : "submit"}
+                aria-label={runStatus ? "Hentikan jawaban" : "Kirim pesan"}
+                onClick={runStatus ? stopResponse : undefined}
+                disabled={runStatus ? stopping : !draft.trim() || busy || unavailable}
                 className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover disabled:cursor-default disabled:opacity-35"
               >
                 <Icon className="size-[18px]">
-                  <path d="m5 12 7-7 7 7M12 5v14" />
+                  {runStatus ? <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /> :
+                    <path d="m5 12 7-7 7 7M12 5v14" />}
                 </Icon>
               </button>
             </div>
           </form>
         </div>
       </section>
+      {deleteSession && (
+        <DeleteConversation
+          conversation={deleteSession}
+          onDelete={removeSession}
+          onClose={() => setDeleteSession(null)}
+        />
+      )}
       {rename && (
         <RenameConversation
           conversation={rename}

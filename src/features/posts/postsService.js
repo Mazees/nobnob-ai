@@ -1,8 +1,12 @@
+import { z } from "zod";
+import { readPredictionReceipt } from "./predictionReceipt.js";
 import { ApiError } from "../../lib/api/errors.js";
 import {
   createPostSchema,
   updatePostSchema,
   linkVideoSchema,
+  importVideoSchema,
+  normalizeHashtags,
   listPostsSchema,
   idSchema,
   preparePost,
@@ -11,6 +15,7 @@ import {
 export const POST_COLUMNS =
   "id,title,content,duration_seconds,caption,hashtags,scheduled_at,status,video_url,prediction,created_at,updated_at";
 const PAGE_SIZE = 20;
+const createWithPrediction = createPostSchema.extend({ prediction_receipt: z.string().max(4096).optional() });
 function checkDatabase(error) {
   if (!error) return;
   if (error.code === "23505")
@@ -79,6 +84,16 @@ export function createPostsService(supabase, userId) {
   }
   return {
     get,
+    async linkedVideoPosts(videoIds) {
+      const ids = [...new Set(videoIds.filter(id => /^\d+$/.test(id)))];
+      if (!ids.length) return new Map();
+      const { data, error } = await table()
+        .select("id,video_url")
+        .eq("user_id", userId)
+        .or(ids.map(id => "video_url.like.*/video/" + id).join(","));
+      checkDatabase(error);
+      return new Map(data.map(post => [post.video_url.split("/").at(-1), post.id]));
+    },
     async list(params) {
       const { q, status, page } = listPostsSchema.parse(params);
       let query = table()
@@ -102,13 +117,14 @@ export function createPostsService(supabase, userId) {
       };
     },
     async create(body) {
-      const input = createPostSchema.parse(body);
+      const { prediction_receipt: receipt, ...input } = createWithPrediction.parse(body);
       let changes;
       try {
         changes = preparePost(input);
       } catch (error) {
         throw new ApiError(422, "VALIDATION_ERROR", error.message);
       }
+      if (receipt) changes.prediction = readPredictionReceipt(receipt, userId, changes);
       const { data, error } = await table()
         .insert({ ...changes, user_id: userId })
         .select(POST_COLUMNS)
@@ -145,7 +161,19 @@ export function createPostsService(supabase, userId) {
         );
       return null;
     },
-    async link(id, body) {
+    async importVideo(body, resolveVideo) {
+      const { selection_token: token, title, content } = importVideoSchema.parse(body);
+      const video = await resolveVideo(token);
+      const tags = normalizeHashtags(video.caption.match(/#[\p{L}\p{N}_]+/gu) ?? []);
+      const hashtags = [...new Map(tags.map(tag => [tag.toLowerCase(), tag])).values()];
+      const { data, error } = await table()
+        .insert({ ...video, title, content, hashtags, status: "uploaded", user_id: userId })
+        .select(POST_COLUMNS)
+        .single();
+      checkDatabase(error);
+      return data;
+    },
+    async link(id, body, resolveVideo) {
       const input = linkVideoSchema.parse(body);
       const previous = await get(id);
       if (previous.status !== "scheduled")
@@ -154,11 +182,15 @@ export function createPostsService(supabase, userId) {
           "INVALID_STATUS",
           "Hanya Post Terjadwal yang dapat ditandai Sudah Upload.",
         );
-      return update(
-        previous,
-        { video_url: input.video_url, status: "uploaded" },
-        input.updated_at,
-      );
+      if (input.updated_at !== previous.updated_at)
+        throw new ApiError(409, "POST_CHANGED", "Post telah diubah. Muat ulang sebelum menyimpan lagi.");
+      const { video_url, scheduled_at } = await resolveVideo(input.selection_token);
+      return update(previous, {
+        video_url, scheduled_at, status: "uploaded",
+        ...(previous.prediction && Date.parse(previous.scheduled_at) !== Date.parse(scheduled_at) && {
+          prediction: { ...previous.prediction, status: "stale" },
+        }),
+      }, input.updated_at);
     },
   };
 }

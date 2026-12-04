@@ -134,11 +134,16 @@ const sections = [
           akses ke postingan privat melalui tautan publik.
         </p>
         <p>
-          Koneksi akun TikTok sedang disiapkan untuk pengujian dan belum
-          tersedia sebagai layanan umum. Jika koneksi tersebut tersedia nanti,
-          izin penggunaan data akan dijelaskan sebelum Anda menyetujuinya.
-          Menghapus tautan atau data di NobNob tidak menghapus postingan asli di
-          TikTok.
+          Jika fitur koneksi tersedia untuk akun Anda, Anda dapat memberikan izin
+          melalui TikTok agar NobNob membaca nama, foto profil, video publik, dan
+          statistiknya untuk pemantauan serta penyusunan histori performa.
+          Informasi koneksi yang diperlukan disimpan dengan perlindungan dan
+          akses terbatas. Anda dapat memutus koneksi melalui NobNob dan mencabut
+          izin melalui pengaturan TikTok. Apabila pencabutan izin belum berhasil,
+          NobNob akan memberi tahu langkah yang perlu Anda lakukan.
+          Pengujian koneksi dilakukan secara terbatas; ketersediaan mengikuti
+          izin TikTok. Memutus koneksi tidak menghapus Post di NobNob maupun
+          postingan asli di TikTok.
         </p>
       </>
     ),
@@ -156,11 +161,11 @@ const sections = [
           tersimpan.
         </p>
         <p>
-          Pesan belum diteruskan kepada penyedia AI untuk menghasilkan jawaban.
-          Jawaban AI dan prediksi performa masih dalam pengembangan. Sebelum
-          digunakan, kami akan menjelaskan informasi yang diproses, tujuan
-          penggunaannya, penyedia yang terlibat, dan pilihan yang tersedia bagi
-          Anda.
+          Ketika AI Studio aktif, penyedia AI memproses pesan Anda, riwayat
+          percakapan yang relevan, profil usaha, dan informasi konten untuk
+          menghasilkan jawaban. Saat Anda meminta prediksi, layanan prediksi
+          memproses informasi rencana unggahan dan ringkasan statistik video
+          akun TikTok yang Anda hubungkan.
         </p>
         <p>
           Data usaha pengguna lain tidak digunakan sebagai bahan percakapan

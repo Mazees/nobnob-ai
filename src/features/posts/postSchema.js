@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const MAX_DURATION = 359999;
+export const MAX_SELECTION_LENGTH = 32768;
 export function parseDuration(value) {
   if (!value) return null;
   if (!/^\d{2}:[0-5]\d:[0-5]\d$/.test(value))
@@ -52,6 +53,12 @@ export function normalizeHashtags(input) {
     ),
   ];
 }
+export function predictionHashtagCount(hashtags, caption) {
+  const captionTags = caption?.match(/#[\p{L}\p{N}_]+/gu) ?? [];
+  return new Set(normalizeHashtags([...(Array.isArray(hashtags) ? hashtags : [hashtags ?? ""]), ...captionTags])
+    .map(tag => tag.toLowerCase())).size;
+}
+
 export function normalizeVideoUrl(value) {
   const input = value.trim();
   if (
@@ -97,19 +104,16 @@ export const updatePostSchema = z
     (value) => Object.keys(value).some((key) => key !== "updated_at"),
     "Tidak ada perubahan.",
   );
-export const linkVideoSchema = z
-  .object({
-    video_url: z.string().transform((value, ctx) => {
-      try {
-        return normalizeVideoUrl(value);
-      } catch (error) {
-        ctx.addIssue({ code: "custom", message: error.message });
-        return z.NEVER;
-      }
-    }),
-    updated_at: z.string().optional(),
-  })
-  .strict();
+const selectionToken = z.string().min(1).max(MAX_SELECTION_LENGTH);
+export const linkVideoSchema = z.object({
+  selection_token: selectionToken,
+  updated_at: z.iso.datetime({ offset: true }),
+}).strict();
+export const importVideoFields = z.object({
+  title: postFields.title,
+  content: z.string().trim().min(1, "Konsep dan script wajib diisi.").max(10000),
+}).strict();
+export const importVideoSchema = importVideoFields.extend({ selection_token: selectionToken });
 export const idSchema = z.uuid();
 export const listPostsSchema = z.object({
   q: z.string().trim().max(160).default(""),
@@ -146,6 +150,7 @@ export function preparePost(input, previous = null) {
         "Post Sudah Upload tidak dapat dikembalikan ke Draft atau Terjadwal.",
       );
     next.status = "uploaded";
+    next.scheduled_at = previous.scheduled_at;
   } else if (next.status === "uploaded")
     throw new Error(
       "Gunakan tindakan Tandai Sudah Upload untuk menautkan video.",

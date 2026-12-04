@@ -1,12 +1,11 @@
+import { getRequestOrigin } from "@/lib/requestOrigin";
 import { NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAuthService } from "@/lib/auth/authService";
 
 export async function GET(request) {
   const redirect = (path) => {
-    const destination = new URL(path, request.url);
-    const host = request.headers.get("host");
-    if (host) destination.host = host;
+    const destination = new URL(path, getRequestOrigin(request));
     const response = NextResponse.redirect(destination, 303);
     response.headers.set("Cache-Control", "private, no-store");
     return response;

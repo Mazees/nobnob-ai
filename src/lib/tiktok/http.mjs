@@ -1,8 +1,9 @@
 import { ScrapeError, videoIdentity } from "./parser.mjs";
 const MAX_BYTES = 5 * 1024 * 1024;
-export async function fetchPage(url, timeout = 10000) {
+export async function fetchPage(url, timeout = 10000, { signal: requestSignal } = {}) {
   videoIdentity(url);
-  const signal = AbortSignal.timeout(timeout);
+  const timeoutSignal = AbortSignal.timeout(timeout);
+  const signal = requestSignal ? AbortSignal.any([requestSignal, timeoutSignal]) : timeoutSignal;
   let target = url;
   for (let hop = 0; hop <= 4; hop++) {
     const response = await fetch(target, {

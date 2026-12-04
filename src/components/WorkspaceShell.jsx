@@ -35,6 +35,7 @@ const sections = [
   },
   {
     label: "Accounts",
+    href: "/dashboard/accounts",
     icon: (
       <Icon>
         <path d="M10 13a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 11a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />
@@ -61,6 +62,7 @@ const sections = [
   },
   {
     label: "Settings",
+    href: "/dashboard/settings",
     icon: (
       <Icon>
         <path d="M10 3h4l.7 3 2 .9 2.8-.9 2 3.4-2.2 2v2.3l2.2 2-2 3.4-2.8-.9-2 .9-.7 3h-4l-.7-3-2-.9-2.8.9-2-3.4 2.2-2v-2.3l-2.2-2 2-3.4 2.8.9 2-.9L10 3zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />
@@ -88,10 +90,12 @@ function Icon({ children, className = "size-[18px]" }) {
 
 function Sidebar({ active, close, user, business, collapsed = false }) {
   const itemStyle =
-    "flex min-h-12 items-center gap-[11px] rounded-control px-[11px] text-[15px]";
+    `flex min-h-12 ${collapsed ? "justify-center" : ""} items-center gap-[11px] rounded-control px-[11px] text-[15px]`;
   return (
     <>
-      <div className="mb-8 flex items-center justify-between gap-2">
+      <div
+        className={`mb-8 flex items-center justify-center gap-2`}
+      >
         <Link
           href="/dashboard"
           onClick={close}

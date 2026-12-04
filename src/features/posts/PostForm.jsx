@@ -14,6 +14,7 @@ import {
   normalizeHashtags,
 } from "./postSchema";
 import { DurationInput } from "./DurationInput";
+import PostPrediction from "./PostPrediction";
 import { postsRequest } from "./postsApi";
 import { invalidatePosts } from "./queryKeys";
 import {
@@ -38,6 +39,7 @@ export function PostForm({
   const now = useCurrentMinute();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
+  const [prediction, setPrediction] = useState(null);
   const {
     register,
     control,
@@ -57,6 +59,10 @@ export function PostForm({
     },
   });
   const schedule = useWatch({ control, name: "schedule" });
+  const predictionInputs = useWatch({
+    control,
+    name: ["title", "caption", "hashtags", "duration", "schedule"],
+  });
   const allowNavigation = useUnsavedChanges(isDirty || saving);
   const mutation = useMutation({
     mutationFn: (body) =>
@@ -85,6 +91,8 @@ export function PostForm({
     }
     setSaving(true);
     try {
+      const inputKey = JSON.stringify([values.caption, values.hashtags, values.duration, values.schedule]);
+      const receipt = !post && prediction?.inputKey === inputKey ? prediction.receipt : null;
       const result = await mutation.mutateAsync({
         title: values.title,
         content: values.content,
@@ -98,6 +106,7 @@ export function PostForm({
               ? post?.scheduled_at || null
               : fromWibInput(values.schedule),
         status,
+        ...(receipt && { prediction_receipt: receipt }),
         ...(post && { updated_at: post.updated_at }),
       });
       allowNavigation();
@@ -225,34 +234,28 @@ export function PostForm({
         </div>
       </Card>
       <div className="space-y-4">
+        {!post && (
+          <PostPrediction inputs={predictionInputs} disabled={busy} onResult={setPrediction} />
+        )}
         <Card className="space-y-4">
-          <div>
-            <h2 className="font-semibold">Rencana upload</h2>
-            <p className="mt-1 text-xs text-muted">
-              Unggah konten secara manual melalui TikTok.
-            </p>
-          </div>
+          <h2 className="font-semibold">{post?.status === "uploaded" ? "Waktu upload" : "Rencana upload"}</h2>
           <TextInput
             label="Tanggal dan jam upload"
             type="datetime-local"
             {...fieldProps("schedule")}
+            readOnly={post?.status === "uploaded"}
           />
-          <p className="text-xs text-muted">
+          {post?.status !== "uploaded" && <p className="text-xs text-muted">
             Zona waktu WIB (Asia/Jakarta). Jadwal tidak disimpan untuk Draft.
-          </p>
+          </p>}
           {fieldError("schedule")}
-          {past && (
+          {past && post?.status !== "uploaded" && (
             <p
               role="status"
               className="rounded-control bg-warning-soft p-3 text-xs text-warning"
             >
               Waktu ini sudah lewat. Post tetap boleh dijadwalkan dan akan
               ditandai Terlewat.
-            </p>
-          )}
-          {post?.status === "uploaded" && (
-            <p className="text-sm text-success">
-              Status tetap Sudah Upload setelah disimpan.
             </p>
           )}
           <ErrorMessage error={saveError} />

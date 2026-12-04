@@ -230,7 +230,7 @@ Sumber: [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-le
 3. `POST /api/auth/login` memulai OAuth Supabase dengan origin/callback valid. `GET /auth/callback` menukar PKCE dan memverifikasi sesi Google.
 4. Callback memastikan baris users untuk UUID sesi tersedia melalui insert/upsert bersesi yang idempoten dan RLS sendiri. Email berasal dari identitas terverifikasi, bukan body. Pengguna Auth lama tanpa profil aplikasi juga melalui langkah ini.
 5. Config belum ada → `/onboarding`; config sudah ada → `/dashboard`. Kegagalan profil dapat dicoba lagi, bukan menghapus akun Auth sebagai fallback.
-6. Onboarding meminta nama wajib setelah trim (maksimal 160 karakter) dan deskripsi opsional (maksimal 5000 karakter). `POST /api/onboarding` membuat config satu kali. Request berulang/paralel tidak membuat usaha kedua atau menimpa config; kembalikan baris yang ada. Edit selanjutnya lewat Settings.
+6. Onboarding meminta nama wajib setelah trim (maksimal 160 karakter) serta deskripsi dan preferensi konten opsional (masing-masing maksimal 5000 karakter). `POST /api/onboarding` membuat config satu kali. Request berulang/paralel tidak membuat usaha kedua atau menimpa config; kembalikan baris yang ada. Edit selanjutnya lewat Settings.
 7. Logout mengakhiri sesi dan membersihkan cache UI pemilik.
 
 ```mermaid
@@ -263,7 +263,7 @@ Login Google menentukan pengguna NobNob. Accounts memulai OAuth TikTok terpisah.
 
 Berhasil: `{ data, meta }`. Gagal: `{ error: { code, message, fields? }, requestId }`. Daftar memakai pagination. Gunakan 401 tanpa sesi, 403 operasi dilarang, 404 objek tidak ada/bukan milik sendiri, 409 konflik/onboarding belum selesai, 422 validasi, serta 429/503 sesuai gangguan penyedia. ID dan integer besar yang berisiko kehilangan presisi JavaScript dikirim sebagai string. Respons data pengguna `private, no-store`; tidak memuat stack trace/token/secret mentah.
 
-`GET /api/me`: `{ data: { user: { id, email }, onboardingCompleted }, meta: {} }`. `POST /api/onboarding`: `{ name, description? }`. Server tidak menerima user_id untuk menentukan pemilik. Query key TanStack Query menyertakan user.id; cache dibersihkan saat logout/pergantian sesi dan tidak menginvalidasi data pengguna lain.
+`GET /api/me`: `{ data: { user: { id, email }, onboardingCompleted }, meta: {} }`. `POST /api/onboarding`: `{ name, description?, preference? }`. Server tidak menerima user_id untuk menentukan pemilik. Query key TanStack Query menyertakan user.id; cache dibersihkan saat logout/pergantian sesi dan tidak menginvalidasi data pengguna lain.
 
 ### 5.2 Endpoint utama target
 
@@ -281,18 +281,18 @@ Berhasil: `{ data, meta }`. Gagal: `{ error: { code, message, fields? }, request
 | GET /api/accounts/tiktok/connect | Novan | Mulai OAuth untuk pemilik sesi |
 | GET /api/accounts/tiktok/callback | Novan | Periksa state, ikat koneksi dan simpan token aman |
 | POST /api/accounts/tiktok/disconnect | Novan | Putus koneksi sendiri |
-| GET /api/accounts/tiktok/videos | Novan | Daftar akun sendiri, cursor/pagination |
+| GET /api/accounts/tiktok/videos | Novan | Daftar akun sendiri dengan cursor, `linked_post_id` dan `selection_token` untuk video yang dapat dipilih |
 | GET /api/accounts/tiktok/videos/[id] | Novan | Detail dan hubungan Post sendiri |
 | POST /api/accounts/tiktok/sync | Novan | Mulai/lanjut pengambilan data pemilik |
 | GET /api/accounts/tiktok/sync | Novan | Status/progres proses pemilik |
 | GET/POST /api/posts | Mada | Daftar/cari/filter dan buat Post sendiri |
 | GET/PATCH/DELETE /api/posts/[id] | Mada | Detail/edit/hapus Post sendiri |
-| POST /api/posts/[id]/link-video | Mada + resolver Novan | Konfirmasi unggah pada Post sendiri |
-| POST /api/posts/import-tiktok | Mada + resolver Novan | Buat Post dari modal Accounts |
+| POST /api/posts/[id]/link-video | Mada + resolver Novan | Konfirmasi unggah dengan `{ selection_token, updated_at }` pada Post Terjadwal sendiri |
+| POST /api/posts/import-tiktok | Mada + resolver Novan | Buat Post Sudah Upload dengan `{ selection_token, title, content }` dari modal Accounts |
 | POST /api/predictions | Mada | Prediksi calon Post dengan histori koneksi sendiri |
 | GET /api/posts/[id]/predictions/latest | Mada | Hasil tersimpan dan freshness sendiri |
 | GET /api/calendar | Cleo | Jadwal Posts sendiri pada rentang WIB |
-| GET /api/analytics | Cleo | Statistik konten tertaut sendiri |
+| GET /api/analytics | Cleo | Statistik konten tertaut sendiri dari TikTok Display API |
 | GET /api/dashboard | Mada | Ringkasan Posts/statistik/error sendiri |
 | GET/POST /api/ai/conversations | Mada | Daftar sesi pribadi dengan pagination dan buat sesi saat pesan pertama dikirim |
 | PATCH /api/ai/conversations/[id] | Mada | Ganti judul sesi sendiri; body hanya `{ title }` |
@@ -311,8 +311,8 @@ Tidak ada endpoint Settings whitelist atau role. Tidak perlu workspaceId pada pa
 - Daftar Posts: cari judul, filter Semua/Draft/Terjadwal/Sudah Upload, pagination 20 item, urutan pembaruan terbaru, selalu dibatasi pemilik.
 - Modal Buat Post: judul, konsep/script, durasi `HH:MM:SS`, caption, hashtag, tanggal/jam. Judul wajib setelah trim dan maksimal 160 karakter. Durasi opsional, tetapi bila diisi valid dan lebih dari nol; simpan detik. Hashtag array tanpa duplikasi.
 - Input waktu selalu WIB, simpan UTC. Draft memiliki jadwal/URL null. Terjadwal wajib jadwal dan URL null. Jadwal lampau boleh dengan peringatan/penanda terlewat. Batalkan Jadwal kembali Draft dan mengosongkan jadwal.
-- Tandai Sudah Upload meminta link penuh video. Tahap CRUD saat ini memvalidasi format, membuang query/fragmen, lalu menyimpan status uploaded dan URL dengan penjelasan kepemilikan belum diperiksa. Tahap resmi berikutnya memverifikasi video terhadap koneksi pemilik sebelum penyimpanan atomik.
-- Duplikasi ID video pada Post lain milik pengguna yang sama → 409. Edit isi uploaded mempertahankan status. PATCH memakai updated_at untuk konflik perubahan tanpa kolom version.
+- Tandai Sudah Upload membuka daftar video publik belum tertaut dari akun TikTok pengguna. Server memeriksa bukti pilihan dan menyimpan URL, status uploaded serta tanggal unggah aktual dalam satu update. Pengguna AI Studio diarahkan ke tindakan ini untuk menautkan video.
+- Duplikasi ID video pada Post lain milik pengguna yang sama → 409. Edit isi uploaded mempertahankan status dan tanggal unggah. PATCH memakai updated_at untuk konflik perubahan tanpa kolom version.
 - Hapus memerlukan konfirmasi. Menutup form yang berubah meminta konfirmasi; gagal simpan mempertahankan isian dan tombol dinonaktifkan selama request.
 - Accounts menampilkan daftar/detail tertaut dan belum tertaut dari koneksi sendiri. Modal impor meminta judul dan konsep/script; server mengambil caption/hashtag, durasi bila tersedia, URL, dan tanggal unggah dari video terverifikasi. scheduled_at memakai tanggal unggah aktual, status uploaded. Tanggal tidak tersedia → error dan pertahankan isian.
 - Calendar mengubah jadwal lewat API Posts yang sama. Mutasi menginvalidasi Posts/Calendar/Dashboard; penautan/hapus juga Accounts/Analytics dalam cache pemilik.
@@ -355,11 +355,11 @@ AI Studio tanpa parameter membuka Chat Baru. Pemilihan sesi memakai `?conversati
 
 UI menampilkan status AI belum terhubung, tanpa jawaban assistant buatan atau indikator AI sedang berpikir. Penghapusan sesi, edit/hapus pesan, LLM, prediksi, dan simpan ide ke Post tetap di luar tahap ini. Settings dan provider AI tidak dibutuhkan untuk penyimpanan. Privacy/Terms Indonesia dan Inggris diselaraskan dengan riwayat yang tersimpan. Uji lokal memakai PGlite dan adapter Auth/PostgREST; variabel NOBNOB_TEST_BUILD_DIR memisahkan output Next pengujian dari server pengembangan, bukan bypass produksi. SQL belum diterapkan oleh Codex.
 
-AI Studio tetap chat biasa. Pengguna merevisi ide dan menyatakan setuju; tindakan simpan hanya setelah persetujuan lewat service Posts dengan hasil idempoten. Konteks berisi profil/preference usaha sendiri dan riwayat konten berkinerja tinggi dari koneksi sendiri bila tersedia. Prompt, tool, dan model tidak menerima data usaha pengguna lain.
+AI Studio tetap chat biasa. Onboarding wajib menyimpan nama usaha, dengan deskripsi dan satu kolom preferensi konten opsional. Settings mengedit profil yang sama. Penggunaan AI Studio memerlukan endpoint HTTPS publik, model, dan API key pemilik. Vault menerima ciphertext yang dienkripsi backend dan browser membaca has_api_key. Pengguna merevisi ide dan menyatakan setuju; tindakan simpan hanya setelah persetujuan lewat service Posts dengan hasil idempoten. Konteks berisi profil/preference usaha sendiri dan riwayat konten berkinerja tinggi dari koneksi sendiri bila tersedia. Prompt, tool, dan model tidak menerima data usaha pengguna lain.
 
 Endpoint/model/key OpenAI-compatible berasal dari Settings pemilik. Server memvalidasi tujuan agar tidak menjadi akses jaringan internal/metadata hosting, menjaga secret, dan membatasi request sesuai kuota. AI tidak boleh memilih atau mengganti identitas pemilik melalui argumen tool.
 
-Prediksi dipanggil dari modal Buat Post dan tool AI Studio; detail Post hanya menampilkan hasil tersimpan. Hasil yang cocok dengan input disimpan di posts.prediction, perubahan input menandai hasil lama. Kategori tetap Potensi Melonjak, Potensi Stabil, atau Potensi Terbatas sesuai kontrak tim AI; aplikasi tidak menetapkan ambang baru.
+Prediksi dipanggil dari modal Buat Post dan tool AI Studio; detail Post hanya menampilkan hasil tersimpan. Hasil yang cocok dengan input disimpan di posts.prediction, perubahan input menandai hasil lama. Aplikasi membandingkan estimasi tayangan dengan rata-rata tayangan video yang memenuhi syarat dalam histori akun. Berpotensi Stabil mencakup 90% sampai 110% dari rata-rata, Berpotensi Naik di atas 110%, dan Berpotensi Turun di bawah 90%. Pengguna melihat label performa. Angka dan rentang estimasi tidak ditampilkan.
 
 **Kontrak historis belum final:** tim AI perlu menyatakan apakah membutuhkan semua postingan lama dengan statistik terkini, rentang tertentu, atau snapshot pada beberapa umur video. Histori model dapat mencakup seluruh video publik tersedia dari koneksi sendiri, bukan hanya subset tertaut untuk Analytics. Jangan mengirim parsial sebagai lengkap atau menganggap angka terkini menyediakan views harian masa lalu. Kebutuhan snapshot memerlukan keputusan penyimpanan baru sebelum implementasi, bukan diam-diam menambah tabel.
 
@@ -391,7 +391,7 @@ Tetap dua sprint. ID lama dipertahankan untuk penelusuran board; tugas whitelist
 | S1-02 | Token tema, shell/sidebar responsif dan kontrol bersama sesuai mockup | Mada; Cleo review | Komponen dipakai pada halaman nyata desktop/HP; tidak menambah halaman demo |
 | S1-03 | Supabase dan SQL skema publik kosong: enam tabel, indeks, grant, RLS | Mada; Novan/Cleo review | SQL baru dan catatan setup; uji dua pemilik; tanpa singleton global/seed admin; Auth lama tetap ada |
 | S1-04 | Login Google publik, callback idempoten, logout dan refresh sesi | Mada; Novan review | Pendaftar baru tanpa whitelist masuk; pengguna Auth lama mendapat profil; hook/RPC lama bukan syarat |
-| S1-05 | Onboarding nama/deskripsi, GET /api/me, POST /api/onboarding | Mada; Novan mendukung | Config satu kali, request ulang aman, pemilik dari sesi; Settings memakai config sama |
+| S1-05 | Onboarding nama/deskripsi/preference, GET /api/me, POST /api/onboarding | Mada; Novan mendukung | Config satu kali, request ulang aman, pemilik dari sesi; Settings memakai config sama |
 | S1-06 | Guard pemilik dan service/cache dasar | Mada | Guard halaman/API, query key per pengguna, ID pemilik palsu ditolak, logout membersihkan cache |
 | S1-07 | Uji isolasi API/database, menggantikan tugas admin/whitelist | Mada; Novan/Cleo review | Bukti A tidak membaca/mengubah/menghapus data B, termasuk manipulasi pemilik dan kolom rahasia |
 | S1-08 | Kontrak API/Zod, Post, WIB/durasi, percakapan dan prediksi | Mada bersama semua | Contoh request/response/error dan kebutuhan histori tim AI; status tersedia/belum final jelas |
@@ -498,3 +498,20 @@ Helper auth memverifikasi claims, memperbaiki profil yang belum ada secara idemp
 Pengujian memakai fixture Auth/PostgREST dan PostgreSQL lokal dengan migrasi publik. OAuth fixture tidak membuktikan konfigurasi provider Google produksi; login Google nyata perlu diverifikasi pengguna. Tidak ada perubahan SQL, konfigurasi Supabase, deployment atau commit pada implementasi auth ini.
 
 Kontrak helper yang dipakai halaman: client membaca user, business dan queryKeys dari useWorkspace(); factory key memakai createQueryKeys(user.id), invalidasi memakai invalidatePosts(client, user.id), dan service server memakai createPostsService(supabase, user.id). Proxy memeriksa status config untuk redirect awal tanpa membuat profil; guard server tetap memverifikasi sesi/pemilik dan menangani pemulihan profil.
+
+
+### Catatan implementasi Dashboard — 24 November 2026
+
+Overview interaktif telah memakai data Posts pemilik melalui GET /api/dashboard: kartu status, aktivitas pembuatan Post 7/30 hari WIB, agenda mendatang/terlewat, enam pembaruan terbaru, refresh, dan pembuatan Post dari modal bersama. Pilihan tanggal grafik kini membuka daftar konten harian berhalaman; judul membuka pratinjau read-only; agenda dapat difilter Hari Ini, 7 Hari, atau Semua Jadwal dalam WIB. Dashboard juga membaca laporan Analytics Cleo melalui query/cache pemilik dan periode yang sama. Ringkasan performa serta tiga konten teratas muncul saat statistik tersedia. Laporan performa memakai TikTok Display API melalui koneksi pemilik untuk membaca statistik video tertaut dalam batch maksimal 20 ID. Filter memakai tanggal publikasi asli, tidak menebak dari jadwal Post. Nilai tidak tersedia tetap null, dan grafik mengelompokkan statistik saat ini menurut tanggal publikasi, bukan pertambahan harian. Rincian kontrak dan batas tahap implementasi terdapat pada [dokumen Dashboard](docs/features/dashboard.md). Tidak ada migrasi database.
+
+### S1-10 Vault token TikTok — 24 November 2026
+
+Migrasi 20261124000100_nobnob_tiktok_vault.sql menyiapkan penyimpanan access/refresh token per koneksi dengan role PostgreSQL khusus nobnob_tiktok_backend, tanpa service_role. Role awalnya NOLOGIN; credential TIKTOK_DATABASE_URL diaktifkan Mada dan hanya tersedia di environment backend. Fungsi privat save_tokens/read_tokens/disconnect dipanggil melalui koneksi PostgreSQL khusus, bukan RPC authenticated. UUID pemilik berasal dari guard sesi server terverifikasi; fungsi ini mempercayai identitas backend dan tidak memakai auth.uid() dari koneksi database khusus.
+
+Browser hanya membaca metadata akun/status, bukan token atau reference Vault. Pekerjaan ini khusus TikTok; has_api_key dan secret AI belum diimplementasikan. OAuth/Route Handler Accounts belum tersedia, dan penerapan staging belum diverifikasi. Kontrak, parameter, contoh respons dan petunjuk penerapan ada di [S1-10 Vault TikTok](docs/features/s1-10-tiktok-vault.md). Bootstrap versi 22 November tetap baseline; pada project baru jalankan migrasi Vault sesudahnya.
+
+### Accounts TikTok dan histori — 25 November 2026
+
+Halaman Accounts dan enam endpoint koneksi/video/histori memakai OAuth Display API dengan scope user.info.basic/video.list, enkripsi AES-256-GCM sebelum Vault, role PostgreSQL terbatas, state sekali pakai terikat sesi, serta lease refresh. Migrasi tambahan 20261124000200 menggantikan grant operasi plaintext dari S1-10 tanpa mengubah Auth. Key pembuka disimpan di ENV backend; akses Supabase saja tidak menghasilkan token plaintext. Pemilik seluruh backend tetap berpotensi mengakses token.
+
+Histori menelusuri video publik akun terotorisasi, bukan hanya Post tertaut, dan mengembalikan videos/coverage/summary. Pengambilan beranggaran waktu dapat menghasilkan partial/failed; mode prediksi histori penuh mensyaratkan complete serta data yang memenuhi syarat. Statistik tidak dipersist; cache memori pemilik/koneksi maksimal lima menit. Fitur penautan/impor Post, prediksi nyata, dan penyelesaian Settings tetap di luar tahap ini. Detail: [kontrak Accounts dan histori](docs/features/accounts-tiktok-history.md). Penerapan SQL, credential, redirect HTTPS dan pengujian sandbox asli dilakukan Mada; fixture bukan bukti keberhasilan provider produksi.

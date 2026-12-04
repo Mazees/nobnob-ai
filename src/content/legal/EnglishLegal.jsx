@@ -131,11 +131,15 @@ export const englishLegal = {
               private posts through public links.
             </p>
             <p>
-              TikTok account connections are being prepared for testing and are
-              not yet generally available. If connections become available,
-              data-use permissions will be explained before you agree. Removing
-              a link or data from NobNob does not remove the original TikTok
-              post.
+              Where account connections are enabled for you, you may authorize
+              NobNob through TikTok to read your profile name, avatar, public
+              videos, and statistics for monitoring and performance history.
+              Connection information needed to maintain this permission is
+              stored with protection and restricted access. You may disconnect
+              in NobNob and revoke permission in TikTok settings. If revocation
+              fails, we explain the steps you need to take. Access is limited
+              during testing and subject to TikTok authorization. Disconnecting
+              does not delete saved Posts or original TikTok posts.
             </p>
           </>
         ),
@@ -153,10 +157,11 @@ export const englishLegal = {
               history.
             </p>
             <p>
-              Messages are not yet sent to an AI provider to generate replies.
-              AI replies and performance predictions are still in development.
-              Before use, we will explain what information is processed, its
-              purposes, the providers involved, and your available choices.
+              When AI Studio is active, the AI provider processes your messages,
+              relevant conversation history, business profile, and content
+              information to generate replies. If you request a prediction, the
+              prediction service processes details of the planned post and
+              summarized statistics from your connected TikTok account.
             </p>
             <p>
               Other users’ business data is not used as material for your
@@ -451,11 +456,13 @@ export const englishLegal = {
               verification, or real-time figures.
             </p>
             <p>
-              TikTok account connections are being prepared for testing and are
-              not yet generally available. NobNob does not claim approval from
-              TikTok for general service availability and does not represent
-              TikTok. If connections become available, data-use permissions will
-              be explained before users agree.
+              TikTok connections are available for limited testing where enabled
+              for your account. You authorize access to the profile information,
+              public videos, and statistics required for the service. NobNob
+              does not claim TikTok approval for general availability or
+              represent TikTok. You may disconnect without deleting your saved
+              content. If provider revocation fails, follow the service notice
+              to revoke access through TikTok settings.
             </p>
           </>
         ),
@@ -469,16 +476,14 @@ export const englishLegal = {
               AI Studio lets you save and continue conversations, search your
               history, and rename conversations. Sent messages are stored in
               your account. Unsent text is not saved as history and may be lost
-              when the page is closed or reloaded. AI Studio does not yet
-              generate AI replies; AI services and performance prediction models
-              remain in development.
+              when the page is closed or reloaded. AI replies and predictions are available when
+              their respective services are active.
             </p>
             <p>
-              If available later, AI outputs and predictions are assistance or
+              AI outputs and predictions are assistance or
               estimates, may be inaccurate, and must be reviewed by the user.
               They do not guarantee view counts, increased sales, or promotional
-              success. Information about related data processing will be updated
-              before activation.
+              success.
             </p>
           </>
         ),

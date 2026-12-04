@@ -8,8 +8,10 @@ export function createQueryKeys(userId) {
     post: (id) => [userId, "posts", "detail", id],
     calendar: [userId, "calendar"],
     dashboard: [userId, "dashboard"],
+    dashboardOverview: (params) => [userId, "dashboard", params],
     accounts: [userId, "accounts"],
     analytics: [userId, "analytics"],
+    analyticsReport: params => [userId, "analytics", params],
   };
 }
 export async function invalidatePosts(client, userId) {

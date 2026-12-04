@@ -1,3 +1,4 @@
+import { getRequestOrigin } from "@/lib/requestOrigin";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 import { supabaseServerFetch } from "./fetch";
@@ -13,11 +14,7 @@ export async function updateSession(request) {
   const isLogin = pathname === "/login";
   const protectedPage = isDashboard || isOnboarding;
   const redirectTo = (path, error) => {
-    const destination = request.nextUrl.clone();
-    const host = request.headers.get("host");
-    if (host) destination.host = host;
-    destination.pathname = path;
-    destination.search = "";
+    const destination = new URL(path, getRequestOrigin(request));
     if (error) destination.searchParams.set("error", error);
     const redirect = NextResponse.redirect(destination);
     for (const cookie of response.cookies.getAll())

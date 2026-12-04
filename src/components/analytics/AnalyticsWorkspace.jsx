@@ -1,19 +1,20 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 import { useWorkspace } from "@/components/WorkspaceQueryProvider";
 import { AnalyticsCharts } from "@/components/analytics/AnalyticsCharts";
 import { AnalyticsKpiGrid } from "@/components/analytics/AnalyticsKpiGrid";
 import { TopPostsSection } from "@/components/analytics/TopPostsSection";
 import { MAX_ANALYTICS_RANGE_DAYS } from "@/components/analytics/analyticsFormatters";
-import { analyticsRequest } from "@/utils/analytics/analyticsApi";
+import { analyticsQueryOptions } from "@/utils/analytics/analyticsApi";
 import { addDaysToYmd, diffDaysYmd, isValidYmd } from "@/utils/time/wib";
 
-export function AnalyticsWorkspace({ initialTodayWib }) {
+export function AnalyticsWorkspace({ initialTodayWib, initialPeriod = "30d" }) {
   const { queryKeys } = useWorkspace();
 
-  const [period, setPeriod] = useState("30d");
+  const [period, setPeriod] = useState(initialPeriod);
   const [customFrom, setCustomFrom] = useState(() =>
     addDaysToYmd(initialTodayWib, -29),
   );
@@ -32,10 +33,9 @@ export function AnalyticsWorkspace({ initialTodayWib }) {
       : { period };
 
   const analyticsQuery = useQuery({
-    queryKey: [...queryKeys.analytics, queryParams],
-    queryFn: ({ signal }) => analyticsRequest(queryParams, { signal }),
+    ...analyticsQueryOptions(queryKeys, queryParams),
     enabled: period !== "custom" || hasValidCustomRange,
-    placeholderData: (previousData) => previousData,
+
   });
 
   const reportData = analyticsQuery.data?.data ?? null;
@@ -69,15 +69,24 @@ export function AnalyticsWorkspace({ initialTodayWib }) {
           className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-danger/30 bg-surface px-3.5 py-2.5 text-xs text-danger"
         >
           <span>{loadError}</span>
-          <button
-            type="button"
-            className="h-8 rounded-control border border-border bg-surface px-3 text-xs font-semibold text-foreground transition-colors hover:bg-background disabled:opacity-50"
-            onClick={() => void analyticsQuery.refetch()}
-          >
-            Coba lagi
-          </button>
+          {analyticsQuery.error?.code === "TIKTOK_RECONNECT_REQUIRED" ? (
+            <Link href="/dashboard/accounts" className="text-xs font-semibold text-primary">Buka Accounts</Link>
+          ) : (
+            <button
+              type="button"
+              className="h-8 rounded-control border border-border bg-surface px-3 text-xs font-semibold text-foreground transition-colors hover:bg-background disabled:opacity-50"
+              onClick={() => void analyticsQuery.refetch()}
+            >
+              Coba lagi
+            </button>
+          )}
         </div>
       )}
+
+      {reportData && <div className="text-xs text-muted" role="status">
+        {reportData.coverage.labelId}
+        {reportData.coverage.unresolvedDateCount > 0 && <span> {reportData.coverage.unresolvedDateCount} video belum masuk perhitungan karena tanggal publikasinya belum tersedia.</span>}
+      </div>}
 
       <AnalyticsKpiGrid
         totals={reportData?.totals ?? null}

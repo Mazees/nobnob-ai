@@ -1,3 +1,4 @@
+import { getRequestOrigin } from "../requestOrigin.js";
 import { ZodError } from "zod";
 
 export class ApiError extends Error {
@@ -69,10 +70,8 @@ export async function readJson(request) {
 }
 export function verifyOrigin(request) {
   const origin = request.headers.get("origin");
-  const expected = new URL(request.url);
-  const host = request.headers.get("host");
-  if (host) expected.host = host;
-  if (origin && origin !== expected.origin)
+  const expected = getRequestOrigin(request);
+  if (origin && origin !== expected)
     throw new ApiError(
       403,
       "FORBIDDEN",

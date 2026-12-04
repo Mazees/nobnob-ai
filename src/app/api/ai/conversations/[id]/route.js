@@ -17,3 +17,14 @@ export async function PATCH(request, { params }) {
     return failure(error);
   }
 }
+
+export async function DELETE(request, { params }) {
+  try {
+    verifyOrigin(request);
+    const { supabase, user } = await requireUser();
+    const { id } = await params;
+    return success(await createAiService(supabase, user.id).remove(id));
+  } catch (error) {
+    return failure(error);
+  }
+}
