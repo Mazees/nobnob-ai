@@ -16,6 +16,11 @@ const messages = {
   failed: "Akun belum berhasil dihubungkan. Silakan coba lagi.",
   unavailable: "Koneksi TikTok belum tersedia. Silakan coba lagi nanti.",
   login_required: "Masuk kembali ke NobNob sebelum menghubungkan TikTok.",
+  expired: "Sesi koneksi TikTok berakhir atau sudah pernah digunakan. Pilih Hubungkan TikTok untuk memulai lagi.",
+  permission_required: "Izin profil dan daftar video TikTok diperlukan. Hubungkan ulang akun dan izinkan keduanya.",
+  account_conflict: "Koneksi berubah atau akun TikTok ini sudah tertaut. Coba lagi dengan akun TikTok yang sama seperti sebelumnya.",
+  storage_unavailable: "Koneksi TikTok belum dapat disimpan. Silakan coba lagi nanti.",
+  provider_failed: "TikTok belum dapat menyelesaikan koneksi. Pilih Hubungkan TikTok untuk mencoba lagi.",
 };
 export default function AccountsWorkspace({ connectionResult }) {
   const { queryKeys } = useWorkspace();
@@ -52,12 +57,17 @@ export default function AccountsWorkspace({ connectionResult }) {
   const rows = accountVideoRows(videos.data);
   const report = history.data?.data;
   const stopped = videos.data?.pages.at(-1)?.meta.has_more && !videos.hasNextPage;
+  const callbackMessage = Object.hasOwn(messages, connectionResult) ? messages[connectionResult] : "";
+  const callbackFailed = callbackMessage && !["connected", "cancelled"].includes(connectionResult);
   return <>
     <PostHeader eyebrow="Akun media sosial" title="Accounts" description="Hubungkan TikTok dan tinjau video usaha Anda.">
       <Button variant="secondary" disabled={connection.isFetching || videos.isFetching || disconnect.isPending}
         onClick={() => { setNotice(""); void client.invalidateQueries({ queryKey: queryKeys.accounts }); }}>Muat Ulang</Button>
     </PostHeader>
-    {(notice || messages[connectionResult]) && <p role="status" className="mb-5 rounded-control bg-sidebar px-4 py-3 text-sm">{notice || messages[connectionResult]}</p>}
+    {(notice || callbackMessage) && <p
+      role={!notice && callbackFailed ? "alert" : "status"}
+      className={"mb-5 rounded-control px-4 py-3 text-sm " + (!notice && callbackFailed ? "bg-coral-soft text-danger" : "bg-sidebar")}
+    >{notice || callbackMessage}</p>}
     {connection.isPending ? <Card><p role="status" className="py-6 text-sm text-muted">Memuat koneksi TikTok…</p></Card> :
       connection.isError ? <QueryError error={connection.error} retry={() => connection.refetch()} /> :
       <div className="space-y-5">

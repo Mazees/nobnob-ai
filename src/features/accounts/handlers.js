@@ -14,6 +14,25 @@ function validateOrigin(request, expected) {
     (referer && new URL(referer).origin !== expected)) throw new ApiError(403, "FORBIDDEN", "Permintaan berasal dari situs yang tidak diizinkan.");
   if (request.method === "POST" && origin !== expected) throw new ApiError(403, "FORBIDDEN", "Permintaan berasal dari situs yang tidak diizinkan.");
 }
+
+function callbackResult(error) {
+  switch (error?.code) {
+    case "TIKTOK_CONSENT_DENIED": return "cancelled";
+    case "TIKTOK_STATE_INVALID":
+    case "TIKTOK_CODE_INVALID": return "expired";
+    case "TIKTOK_AUTHORIZATION_REQUIRED": return "permission_required";
+    case "TIKTOK_CONNECTION_CHANGED":
+    case "TIKTOK_RECONNECT_REQUIRED": return "account_conflict";
+    case "TIKTOK_STORAGE_UNAVAILABLE": return "storage_unavailable";
+    case "TIKTOK_NETWORK_ERROR":
+    case "TIKTOK_REQUEST_FAILED": return "provider_failed";
+    default:
+      if (error?.status === 401) return "login_required";
+      if (error?.status === 503) return "unavailable";
+      return "failed";
+  }
+}
+
 export function createAccountsHandlers({ authenticate, serviceFor, configFor, sessionFor }) {
   return async function handle(request, action) {
     let config;
@@ -62,8 +81,8 @@ export function createAccountsHandlers({ authenticate, serviceFor, configFor, se
     } catch (error) {
       if (action === "callback") {
         const origin = config?.origin || new URL(request.url).origin;
-        const status = error.code === "TIKTOK_CONSENT_DENIED" ? "cancelled" : error.status === 401 ? "login_required" :
-          error.status === 503 ? "unavailable" : "failed";
+        const status = callbackResult(error);
+        if (status !== "cancelled") console.warn("TikTok callback did not complete", { status });
         return new Response(null, { status: 303, headers: {
           Location: new URL("/dashboard/accounts?connection=" + status, origin).href,
           "Cache-Control": "private, no-store", "Set-Cookie": cookie("", 0), "Referrer-Policy": "no-referrer",
