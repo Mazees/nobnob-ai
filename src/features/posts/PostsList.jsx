@@ -115,7 +115,7 @@ export function PostsList() {
           </label>
         </div>
         {query.isPending ? (
-          <LoadingPost />
+          <LoadingPost table />
         ) : query.isError ? (
           <QueryError error={query.error} retry={() => query.refetch()} />
         ) : (

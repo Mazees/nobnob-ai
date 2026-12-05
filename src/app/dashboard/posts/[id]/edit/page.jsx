@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { EditPost } from "@/features/posts/EditPost";
-import { LoadingPost } from "@/features/posts/PostsUi";
+import { PostEditSkeleton } from "@/components/PageSkeletons";
 export default function EditPostPage() {
   return (
-    <Suspense fallback={<LoadingPost />}>
+    <Suspense fallback={<PostEditSkeleton />}>
       <EditPost />
     </Suspense>
   );

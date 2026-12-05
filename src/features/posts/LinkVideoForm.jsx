@@ -1,5 +1,7 @@
 "use client";
 
+import { SkeletonGroup, SkeletonRows } from "@/components/Skeleton";
+
 import Link from "next/link";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -48,7 +50,7 @@ export default function LinkVideoForm({ post, onSaved, onCancel, onBusyChange, o
   }
 
   return <form onSubmit={submit} className="space-y-4">
-    {videos.isPending && <p role="status" className="text-sm text-muted">Memuat video…</p>}
+    {videos.isPending && <SkeletonGroup label="Memuat video"><SkeletonRows count={3} kind="video" /></SkeletonGroup>}
     {videos.isSuccess && !rows.length && !videos.hasNextPage && !stopped &&
       <p className="text-sm text-muted">Tidak ada video yang bisa ditautkan.</p>}
     <fieldset disabled={busy || connectionRequired} className="space-y-2">

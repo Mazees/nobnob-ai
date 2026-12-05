@@ -1,5 +1,7 @@
 "use client";
 import Image from "next/image";
+import { AccountCardSkeleton } from "@/components/PageSkeletons";
+import { SkeletonGroup, SkeletonRows, Skeleton } from "@/components/Skeleton";
 import Link from "next/link";
 import ImportVideoDialog from "./ImportVideoDialog";
 import { accountVideoRows, useAccountVideos } from "./useAccountVideos";
@@ -69,7 +71,7 @@ export default function AccountsWorkspace({ connectionResult }) {
       role={!notice && callbackFailed ? "alert" : "status"}
       className={"mb-5 rounded-control px-4 py-3 text-sm " + (!notice && callbackFailed ? "bg-coral-soft text-danger" : "bg-sidebar")}
     >{notice || callbackMessage}</p>}
-    {connection.isPending ? <Card><p role="status" className="py-6 text-sm text-muted">Memuat koneksi TikTok…</p></Card> :
+    {connection.isPending ? <SkeletonGroup label="Memuat koneksi TikTok"><AccountCardSkeleton /></SkeletonGroup> :
       connection.isError ? <QueryError error={connection.error} retry={() => connection.refetch()} /> :
       <div className="space-y-5">
         <Card>
@@ -102,7 +104,7 @@ export default function AccountsWorkspace({ connectionResult }) {
               {(unreadableToken || videos.error.status === 409) && <a href="/api/accounts/tiktok/connect" className="my-3 block font-semibold text-primary">Hubungkan Ulang</a>}
               {!unreadableToken && <Button variant="secondary" onClick={() => videos.data ? videos.fetchNextPage() : videos.refetch()}>Lanjutkan Pengambilan</Button>}
             </div>}
-            {videos.isPending ? <p role="status" className="py-10 text-sm text-muted">Memuat video…</p> :
+            {videos.isPending ? <SkeletonGroup label="Memuat video"><SkeletonRows count={3} kind="video" /></SkeletonGroup> :
               !rows.length && !videos.isError ? <p className="py-10 text-center text-sm text-muted">Belum ada video publik yang dapat ditampilkan.</p> :
               <ul className="mt-5 divide-y divide-border">{rows.map(video => <li key={video.id} className="flex min-w-0 gap-4 py-5">
                 {video.cover_url ? <Image src={video.cover_url} alt="" width={80} height={108} unoptimized referrerPolicy="no-referrer" className="h-27 w-20 shrink-0 rounded-control object-cover" /> :
@@ -126,6 +128,13 @@ export default function AccountsWorkspace({ connectionResult }) {
           <Card>
             <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">Histori performa akun</h2><p className="mt-1 text-xs text-muted">Ringkasan statistik video sebelumnya untuk evaluasi konten.</p></div>
               <Button variant="secondary" disabled={history.isFetching} onClick={() => setBefore(new Date().toISOString())}>{history.isFetching ? "Mengambil histori…" : report ? "Perbarui Histori" : "Periksa Histori"}</Button></div>
+            {history.isFetching && !report && (
+              <SkeletonGroup label="Memuat histori TikTok" className="mt-5">
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                  {[0, 1, 2, 3].map(index => <Skeleton key={index} className="h-12 w-full" />)}
+                </div>
+              </SkeletonGroup>
+            )}
             {history.isError && <p role="alert" className="mt-4 text-sm text-danger">{history.error.message}</p>}
             {report && <div className="mt-5 space-y-4">
               <p role="status" className="text-sm">{report.coverage.status === "complete" ? "Pengambilan histori selesai" : report.coverage.status === "partial" ? "Sebagian histori berhasil diambil" : "Histori belum dapat diambil"} · {report.coverage.video_count} video</p>

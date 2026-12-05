@@ -14,6 +14,7 @@ import { uuidSchema, sendMessageSchema } from "./aiSchema";
 import RenameConversation from "./RenameConversation";
 import DeleteConversation from "./DeleteConversation";
 import ChatMarkdown from "./ChatMarkdown";
+import { Skeleton, SkeletonGroup, SkeletonRows } from "@/components/Skeleton";
 
 function Icon({ children, className = "size-5" }) {
   return (
@@ -475,9 +476,9 @@ export default function AiStudio() {
         </p>
         <div className="min-h-0 flex-1 overflow-y-auto">
           {conversations.isPending && (
-            <p role="status" className="px-2 text-xs text-muted">
-              Memuat percakapan…
-            </p>
+            <SkeletonGroup label="Memuat percakapan…" className="px-2">
+              <SkeletonRows count={3} />
+            </SkeletonGroup>
           )}
           {conversations.isError && (
             <div role="alert" className="space-y-2 px-2 text-xs text-danger">
@@ -647,9 +648,13 @@ export default function AiStudio() {
                 </p>
               )}
               {validId && history.isPending && (
-                <p role="status" className="text-sm text-muted">
-                  Memuat pesan…
-                </p>
+                <SkeletonGroup label="Memuat pesan…">
+                  <div className="grid gap-4">
+                    <Skeleton className="ml-auto h-10 w-2/5 rounded-card" />
+                    <Skeleton className="h-20 w-4/5 rounded-card" />
+                    <Skeleton className="ml-auto h-10 w-1/3 rounded-card" />
+                  </div>
+                </SkeletonGroup>
               )}
               {history.isError && (
                 <div role="alert" className="space-y-2 text-sm text-danger">

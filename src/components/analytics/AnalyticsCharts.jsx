@@ -572,7 +572,7 @@ export function AnalyticsCharts({
           </h2>
 
           {loading && !reportData ? (
-            <div className="min-h-[200px] animate-pulse rounded-control bg-background" />
+            <div aria-hidden="true" className="min-h-[200px] rounded-control bg-sidebar-active/65 motion-safe:animate-pulse" />
           ) : hasAnyMetricData ? (
             <>
               <DailyBarChart
@@ -596,7 +596,7 @@ export function AnalyticsCharts({
           </h2>
 
           {loading && !reportData ? (
-            <div className="min-h-[200px] animate-pulse rounded-control bg-background" />
+            <div aria-hidden="true" className="min-h-[200px] rounded-control bg-sidebar-active/65 motion-safe:animate-pulse" />
           ) : hasAnyMetricData ? (
             <>
               <DailyTrendChart

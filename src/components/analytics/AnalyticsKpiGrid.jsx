@@ -61,7 +61,7 @@ export function AnalyticsKpiGrid({
         {METRIC_CONFIGS.map((metric) => (
           <div
             key={metric.key}
-            className="animate-pulse rounded-card border border-border bg-surface p-3.5"
+            className="rounded-card border border-border bg-surface p-3.5 motion-safe:animate-pulse"
           >
             <div className="h-4 w-20 rounded bg-background" />
             <div className="mt-3 h-7 w-24 rounded bg-background" />

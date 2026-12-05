@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { WorkspaceSkeleton } from "@/components/PageSkeletons";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { requireUser } from "@/lib/auth/requireUser";
 import { WorkspaceQueryProvider } from "@/components/WorkspaceQueryProvider";
@@ -31,11 +32,7 @@ async function WorkspaceContent({ children }) {
 export default function WorkspaceLayout({ children }) {
   return (
     <Suspense
-      fallback={
-        <main className="p-6 text-sm text-muted" role="status">
-          Memuat ruang kerja…
-        </main>
-      }
+      fallback={<WorkspaceSkeleton />}
     >
       <WorkspaceContent>{children}</WorkspaceContent>
     </Suspense>
