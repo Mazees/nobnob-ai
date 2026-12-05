@@ -1,5 +1,7 @@
 "use client";
 
+import { SkeletonGroup, SkeletonRows } from "@/components/Skeleton";
+
 import Link from "next/link";
 import { useEffect, useId, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -43,7 +45,7 @@ export default function PostPreview({ id, onClose }) {
           <button type="button" aria-label="Tutup pratinjau" onClick={onClose} className="grid size-10 cursor-pointer place-items-center rounded-control text-xl hover:bg-accent">×</button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6">
-          {query.isPending && <p role="status" className="py-10 text-center text-sm text-muted">Memuat Post…</p>}
+          {query.isPending && <SkeletonGroup label="Memuat pratinjau Post"><SkeletonRows count={3} /></SkeletonGroup>}
           {query.isError && <QueryError error={query.error} retry={() => query.refetch()} />}
           {post && !query.isError && (
             <div className="space-y-6">

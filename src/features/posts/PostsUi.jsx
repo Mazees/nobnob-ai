@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef } from "react";
 import { useCurrentMinute } from "./useCurrentMinute";
 import { Button, StatusBadge } from "@/components/Controls";
+import { SkeletonGroup, SkeletonRows } from "@/components/Skeleton";
 
 export const controlClass =
   "w-full min-w-0 rounded-control border border-border bg-surface px-3 py-2.5 text-sm disabled:opacity-60";
@@ -43,13 +44,11 @@ export function ErrorMessage({ error }) {
     </p>
   ) : null;
 }
-export function LoadingPost() {
+export function LoadingPost({ table = false }) {
   return (
-    <Card>
-      <div role="status" className="py-12 text-center text-sm text-muted">
-        Memuat Posts…
-      </div>
-    </Card>
+    <SkeletonGroup label="Memuat Posts…">
+      <SkeletonRows kind={table ? "table" : "list"} />
+    </SkeletonGroup>
   );
 }
 export function QueryError({ error, retry }) {

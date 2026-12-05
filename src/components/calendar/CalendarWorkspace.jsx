@@ -3,6 +3,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/Controls";
+import { CalendarBodySkeleton } from "@/components/PageSkeletons";
+import { SkeletonGroup } from "@/components/Skeleton";
 import { useWorkspace } from "@/components/WorkspaceQueryProvider";
 import { AgendaList } from "@/components/calendar/AgendaList";
 import { CalendarPostDialog } from "@/components/calendar/CalendarPostDialog";
@@ -205,6 +207,11 @@ export function CalendarWorkspace({ initialMonth, initialTodayWib }) {
         </div>
       </div>
 
+      {loading && !loadError && (!calendarQuery.data || calendarQuery.isPlaceholderData) ? (
+        <SkeletonGroup label="Memuat jadwal kalender">
+          <CalendarBodySkeleton month={viewMode === "month"} />
+        </SkeletonGroup>
+      ) : (
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid min-w-0 gap-4">
           {notice && (
@@ -274,6 +281,7 @@ export function CalendarWorkspace({ initialMonth, initialTodayWib }) {
           onSelectPost={setSelectedPost}
         />
       </div>
+      )}
 
       {selectedPost && (
         <CalendarPostDialog

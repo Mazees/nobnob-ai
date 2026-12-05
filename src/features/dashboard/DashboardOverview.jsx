@@ -1,5 +1,8 @@
 "use client";
 
+import { DashboardBodySkeleton } from "@/components/PageSkeletons";
+import { SkeletonGroup, SkeletonRows } from "@/components/Skeleton";
+
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -65,7 +68,7 @@ function ActivityPosts({ result, loading, onPreview, onPage, onClose }) {
         <h3 className="text-sm font-semibold">Konten pada {shortDate(result.date)}</h3>
         <button type="button" onClick={onClose} className="cursor-pointer py-2 text-xs text-primary">Tutup daftar</button>
       </div>
-      {loading ? <p role="status" className="py-6 text-sm text-muted">Memuat konten…</p> : result.items.length ? (
+      {loading ? <SkeletonGroup label="Memuat konten"><SkeletonRows count={3} /></SkeletonGroup> : result.items.length ? (
         <>
           <ul className="mt-2 divide-y divide-border">
             {result.items.map(post => <li key={post.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
@@ -142,11 +145,7 @@ export default function DashboardOverview() {
       {notice && <p role="status" className="mb-4 rounded-control bg-success-soft p-3 text-sm text-success">{notice}</p>}
       {query.isError && <div className="mb-4"><QueryError error={query.error} retry={() => query.refetch()} />{data && <p className="mt-2 text-xs text-muted">Menampilkan ringkasan terakhir yang berhasil dimuat.</p>}</div>}
       {!data && !query.isError && (
-        <div role="status" aria-label="Memuat Dashboard" className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{metrics.map(metric => <div key={metric.key} className={`h-32 animate-pulse rounded-card motion-reduce:animate-none ${metric.tone}`} />)}</div>
-          <div className="h-80 animate-pulse rounded-card bg-surface motion-reduce:animate-none" />
-          <span className="sr-only">Memuat ringkasan konten…</span>
-        </div>
+        <DashboardBodySkeleton />
       )}
       {data && (
         <div className="space-y-5">
@@ -191,7 +190,7 @@ export default function DashboardOverview() {
                   <option value="all">Semua Jadwal</option>
                 </select>
               </label>
-              {query.isPlaceholderData ? <p role="status" className="py-6 text-sm text-muted">Memuat agenda…</p> : <ScheduleList posts={data[scheduleTab]} overdue={scheduleTab === "overdue"} onPreview={setPreviewId} />}
+              {query.isPlaceholderData ? <SkeletonGroup label="Memuat agenda"><SkeletonRows count={3} /></SkeletonGroup> : <ScheduleList posts={data[scheduleTab]} overdue={scheduleTab === "overdue"} onPreview={setPreviewId} />}
               {data.agenda[scheduleTab] > 5 && !query.isPlaceholderData && <p className="mt-4 text-xs text-muted">Menampilkan 5 dari {data.agenda[scheduleTab]} jadwal.</p>}
             </Card>
           </div>
@@ -201,7 +200,7 @@ export default function DashboardOverview() {
               <div><h2 className="font-semibold">Post terbaru</h2><p className="mt-1 text-xs text-muted">Enam pembaruan terbaru · {metrics.find(metric => metric.key === status).label}</p></div>
               <Link href="/dashboard/posts" className="py-2 text-xs font-semibold text-primary">Lihat semua Post →</Link>
             </div>
-            {query.isPlaceholderData ? <p role="status" className="py-8 text-sm text-muted">Memuat Post…</p> : data.recent.length ? (
+            {query.isPlaceholderData ? <SkeletonGroup label="Memuat Post"><SkeletonRows count={3} /></SkeletonGroup> : data.recent.length ? (
               <ul className="mt-4 divide-y divide-border">
                 {data.recent.map(post => <li key={post.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
                   <div className="col-span-2 min-w-0 sm:col-span-1">

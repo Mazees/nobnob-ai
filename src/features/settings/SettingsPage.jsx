@@ -1,5 +1,7 @@
 "use client";
 
+import { SkeletonFields, SkeletonGroup } from "@/components/Skeleton";
+
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -172,7 +174,7 @@ function AiSettings({ userId }) {
     queryFn: ({ signal }) => settingsRequest("ai", { signal }),
     staleTime: 0,
   });
-  if (query.isPending) return <p role="status" className="text-sm text-muted">Memuat konfigurasi AI…</p>;
+  if (query.isPending) return <SkeletonGroup label="Memuat konfigurasi AI"><SkeletonFields /></SkeletonGroup>;
   if (query.isError) return <QueryError error={query.error} retry={() => query.refetch()} />;
   return <AiForm config={query.data} onSave={data => client.setQueryData(queryKey, data)} />;
 }

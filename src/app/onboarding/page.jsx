@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { OnboardingSkeleton } from "@/components/PageSkeletons";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { requireUser } from "@/lib/auth/requireUser";
 import AuthProblem from "@/components/AuthProblem";
@@ -25,11 +26,7 @@ async function OnboardingContent() {
 export default function OnboardingPage() {
   return (
     <Suspense
-      fallback={
-        <main className="p-8" role="status">
-          Memuat profil…
-        </main>
-      }
+      fallback={<OnboardingSkeleton />}
     >
       <OnboardingContent />
     </Suspense>
