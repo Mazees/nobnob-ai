@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { LoginSkeleton } from "@/components/PageSkeletons";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { optionalUser } from "@/lib/auth/requireUser";
 import NobNobBrand from "@/components/NobNobBrand";
@@ -147,11 +148,7 @@ async function LoginGate({ searchParams }) {
 export default function LoginPage({ searchParams }) {
   return (
     <Suspense
-      fallback={
-        <main role="status" className="p-8">
-          Memuat halaman masuk…
-        </main>
-      }
+      fallback={<LoginSkeleton />}
     >
       <LoginGate searchParams={searchParams} />
     </Suspense>

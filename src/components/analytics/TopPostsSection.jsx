@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SkeletonGroup, SkeletonRows } from "@/components/Skeleton";
 import { formatMetricValue } from "./analyticsFormatters";
 
 export function TopPostsSection({
@@ -26,9 +27,7 @@ export function TopPostsSection({
       </div>
 
       {loading && posts.length === 0 ? (
-        <div role="status" className="py-8 text-center text-xs text-muted">
-          Memuat…
-        </div>
+        <SkeletonGroup label="Memuat peringkat konten"><SkeletonRows count={3} kind="table" /></SkeletonGroup>
       ) : posts.length === 0 ? (
         <div className="py-8 text-center text-xs text-muted">
           Belum ada konten tertaut pada periode ini.

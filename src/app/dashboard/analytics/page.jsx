@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { AnalyticsSkeleton } from "@/components/PageSkeletons";
 import { AnalyticsWorkspace } from "@/components/analytics/AnalyticsWorkspace";
 import { getTodayWib } from "@/utils/time/wib";
 
@@ -19,16 +20,7 @@ async function AnalyticsContent({ searchParams }) {
 export default function AnalyticsPage({ searchParams }) {
   return (
     <Suspense
-      fallback={
-        <div className="grid gap-4" role="status">
-          <h1 className="font-primary text-3xl font-bold sm:text-4xl">
-            Analytics
-          </h1>
-          <div className="rounded-card border border-border bg-surface p-6 text-sm text-muted">
-            Memuat analitik…
-          </div>
-        </div>
-      }
+      fallback={<AnalyticsSkeleton />}
     >
       <AnalyticsContent searchParams={searchParams} />
     </Suspense>

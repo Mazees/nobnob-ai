@@ -5,7 +5,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/Controls";
 import { PostForm } from "./PostForm";
-import { PostHeader, LoadingPost, QueryError } from "./PostsUi";
+import { PostHeader, Card, QueryError } from "./PostsUi";
+import { SkeletonFields, SkeletonGroup } from "@/components/Skeleton";
 import { postsRequest } from "./postsApi";
 export function EditPost() {
   const { queryKeys } = useWorkspace();
@@ -37,7 +38,7 @@ export function EditPost() {
         </Button>
       </PostHeader>
       {query.isPending ? (
-        <LoadingPost />
+        <Card><SkeletonGroup label="Memuat form Post"><SkeletonFields /></SkeletonGroup></Card>
       ) : query.isError ? (
         <QueryError error={query.error} retry={() => query.refetch()} />
       ) : (
