@@ -71,9 +71,15 @@ export function createAccountsHandlers({ authenticate, serviceFor, configFor, se
         } });
       }
       if (action === "disconnect") {
-        if (request.body) {
-          const body = await request.json().catch(() => { throw new ApiError(422, "VALIDATION_ERROR", "Permintaan tidak valid."); });
-          z.object({}).strict().parse(body);
+        const body = await request.text();
+        if (body) {
+          let parsed;
+          try {
+            parsed = JSON.parse(body);
+          } catch {
+            throw new ApiError(422, "VALIDATION_ERROR", "Permintaan tidak valid.");
+          }
+          z.object({}).strict().parse(parsed);
         }
         return success(await service.disconnect(request.signal));
       }
