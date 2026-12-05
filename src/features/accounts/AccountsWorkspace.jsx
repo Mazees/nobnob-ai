@@ -35,6 +35,7 @@ export default function AccountsWorkspace({ connectionResult }) {
   const connected = account?.status === "connected" && account.has_token;
   const videos = useAccountVideos({ account, enabled: !!connected });
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = videos;
+  const unreadableToken = videos.error?.code === "TIKTOK_TOKEN_UNAVAILABLE";
   useEffect(() => {
     if (connected && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
   }, [connected, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
@@ -77,7 +78,9 @@ export default function AccountsWorkspace({ connectionResult }) {
               {account.avatar_url ? <Image src={account.avatar_url} alt="" width={56} height={56} unoptimized referrerPolicy="no-referrer" className="size-14 rounded-full object-cover" /> :
                 <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sidebar font-primary text-lg font-bold text-primary">Tk</span>}
               <div className="min-w-0"><h2 className="wrap-anywhere text-lg font-semibold">{account.display_name || "Akun TikTok"}</h2>
-                <p className={"mt-1 text-xs " + (connected ? "text-success" : "text-muted")}>{labels[account.status] || labels.not_connected}</p>
+                <p className={"mt-1 text-xs " + (connected && !unreadableToken ? "text-success" : "text-muted")}>
+                  {unreadableToken ? labels.reconnect_required : labels[account.status] || labels.not_connected}
+                </p>
                 {account.last_sync_at && <p className="mt-2 text-xs text-muted">Diperbarui <WibDate value={account.last_sync_at} /></p>}
               </div>
             </div>
@@ -95,7 +98,9 @@ export default function AccountsWorkspace({ connectionResult }) {
             </div>
             {stopped && <p role="alert" className="mt-4 text-sm text-warning">Pengambilan berhenti karena halaman berikutnya belum dapat dipastikan. Pilih Muat Ulang untuk mencoba lagi.</p>}
             {videos.isError && <div role="alert" className="mt-4 rounded-control bg-coral-soft p-3 text-sm text-danger">
-              <p>{videos.error.message}</p>{videos.error.status === 409 && <a href="/api/accounts/tiktok/connect" className="my-3 block font-semibold text-primary">Hubungkan Ulang</a>}<Button variant="secondary" onClick={() => videos.data ? videos.fetchNextPage() : videos.refetch()}>Lanjutkan Pengambilan</Button>
+              <p>{unreadableToken ? "Izin TikTok yang tersimpan tidak dapat dibaca. Hubungkan ulang akun TikTok Anda." : videos.error.message}</p>
+              {(unreadableToken || videos.error.status === 409) && <a href="/api/accounts/tiktok/connect" className="my-3 block font-semibold text-primary">Hubungkan Ulang</a>}
+              {!unreadableToken && <Button variant="secondary" onClick={() => videos.data ? videos.fetchNextPage() : videos.refetch()}>Lanjutkan Pengambilan</Button>}
             </div>}
             {videos.isPending ? <p role="status" className="py-10 text-sm text-muted">Memuat video…</p> :
               !rows.length && !videos.isError ? <p className="py-10 text-center text-sm text-muted">Belum ada video publik yang dapat ditampilkan.</p> :
